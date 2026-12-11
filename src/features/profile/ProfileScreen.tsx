@@ -1,13 +1,23 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import type { HomePreviewState } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
 
 type ProfileScreenProps = {
-  name: string;
+  firstName: string;
+  lastName: string;
   username: string;
+  imageUrl?: string;
   lightModePreview: boolean;
   onToggleLightMode: () => void;
   onSignOut: () => void;
@@ -15,13 +25,19 @@ type ProfileScreenProps = {
 };
 
 export function ProfileScreen({
-  name,
+  firstName,
+  lastName,
   username,
+  imageUrl,
   lightModePreview,
   onToggleLightMode,
   onSignOut,
   onPreviewState,
 }: ProfileScreenProps) {
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+  const name = [firstName, lastName].filter(Boolean).join(' ');
+  const initials = `${firstName.slice(0, 1)}${lastName.slice(0, 1)}`.toUpperCase();
+
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.top}>
@@ -31,9 +47,16 @@ export function ProfileScreen({
 
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {name.split(' ').map((part) => part.slice(0, 1)).join('').slice(0, 2).toUpperCase()}
-          </Text>
+          {imageUrl && !avatarLoadFailed ? (
+            <Image
+              accessibilityLabel={`${name}'s profile photo`}
+              onError={() => setAvatarLoadFailed(true)}
+              source={{ uri: imageUrl }}
+              style={styles.avatarImage}
+            />
+          ) : (
+            <Text style={styles.avatarText}>{initials}</Text>
+          )}
           <View style={styles.avatarOrbit} />
         </View>
         <Text style={styles.name}>{name}</Text>
@@ -95,7 +118,7 @@ export function ProfileScreen({
       <View style={styles.phaseNote}>
         <Feather color={colors.secondaryText} name="info" size={15} />
         <Text style={styles.phaseText}>
-          This preview keeps your profile and preferences in memory only. They reset when you reload the app.
+          Your profile is loaded from DummyJSON. Mobile sign-in is stored securely; web sessions reset on refresh. Preferences and journal changes are temporary.
         </Text>
       </View>
       <Button icon="log-out" onPress={onSignOut} title="Log out" variant="danger" />
@@ -131,6 +154,14 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   avatarText: { color: colors.text, fontFamily: fonts.bold, fontSize: 23 },
+  avatarImage: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius.pill,
+  },
   avatarOrbit: {
     position: 'absolute',
     width: 98,

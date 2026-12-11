@@ -6,10 +6,14 @@ import { useAstroSphereState } from '../../store/astroSphereStore';
 export default function ProfileRoute() {
   const app = useAstroSphereState();
 
+  if (app.auth.status !== 'authenticated') return null;
+
   return (
     <ProfileScreen
+      firstName={app.auth.user.firstName}
+      imageUrl={app.auth.user.image}
+      lastName={app.auth.user.lastName}
       lightModePreview={app.lightModePreview}
-      name={app.userName}
       onPreviewState={(state) => {
         app.setHomePreviewState(state);
         router.navigate(routes.home);
@@ -18,7 +22,7 @@ export default function ProfileRoute() {
       onToggleLightMode={() =>
         app.setLightModePreview((current) => !current)
       }
-      username={app.username}
+      username={app.auth.user.username}
     />
   );
 }

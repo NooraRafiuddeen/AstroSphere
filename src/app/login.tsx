@@ -8,10 +8,15 @@ export default function LoginRoute() {
 
   return (
     <LoginScreen
-      onCreateAccount={() => router.push(routes.register)}
-      onLogin={(name, username) => {
-        app.signIn(name, username);
+      feedback={
+        app.auth.status === 'unauthenticated' ? app.auth.feedback : null
+      }
+      onClearFeedback={app.clearAuthFeedback}
+      onCreateAccount={() => {
+        app.clearAuthFeedback();
+        router.push(routes.register);
       }}
+      onLogin={app.login}
     />
   );
 }
