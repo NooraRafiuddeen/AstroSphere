@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { Header } from '../../components/Header';
+import { PersistenceNotice } from '../../components/PersistenceNotice';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
@@ -18,6 +19,7 @@ import { formatPublishedAt } from '../../utils/formatPublishedAt';
 type ArticleDetailsScreenProps = {
   article: Article;
   isFavourite: boolean;
+  persistenceError: string | null;
   journalEntry?: JournalEntry;
   onBack: () => void;
   onToggleFavourite: () => void;
@@ -27,6 +29,7 @@ type ArticleDetailsScreenProps = {
 export function ArticleDetailsScreen({
   article,
   isFavourite,
+  persistenceError,
   journalEntry,
   onBack,
   onToggleFavourite,
@@ -48,6 +51,7 @@ export function ArticleDetailsScreen({
   return (
     <Screen contentStyle={styles.content}>
       <Header onBack={onBack} title="Story" />
+      <PersistenceNotice message={persistenceError} />
       <View style={styles.imageWrap}>
         {imageAvailable ? (
           <Image
