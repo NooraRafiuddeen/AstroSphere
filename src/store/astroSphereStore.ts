@@ -29,6 +29,7 @@ export function useAstroSphereValue() {
     useState<Record<string, JournalEntry>>(initialEntries);
   const [homePreviewState, setHomePreviewState] =
     useState<HomePreviewState>('loaded');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userName, setUserName] = useState('Maya Chen');
   const [username, setUsername] = useState('maya');
   const [lightModePreview, setLightModePreview] = useState(false);
@@ -55,6 +56,13 @@ export function useAstroSphereValue() {
   function signIn(name: string, user: string) {
     setUserName(name);
     setUsername(user);
+    setIsAuthenticated(true);
+  }
+
+  function signOut() {
+    setIsAuthenticated(false);
+    setUserName('');
+    setUsername('');
   }
 
   return {
@@ -62,6 +70,7 @@ export function useAstroSphereValue() {
     journalEntries,
     homePreviewState,
     setHomePreviewState,
+    isAuthenticated,
     userName,
     username,
     lightModePreview,
@@ -70,6 +79,7 @@ export function useAstroSphereValue() {
     saveJournalEntry,
     deleteJournalEntry,
     signIn,
+    signOut,
   };
 }
 

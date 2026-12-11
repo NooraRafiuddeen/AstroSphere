@@ -5,26 +5,44 @@ import { EmptyState } from '../../components/StateViews';
 import { Header } from '../../components/Header';
 import { Screen } from '../../components/Screen';
 import { JournalScreen } from '../../features/journal/JournalScreen';
+import { articleRoute, parseArticleId, routes } from '../../navigation/routes';
 import { mockArticles } from '../../services/mockArticles';
 import { useAstroSphereState } from '../../store/astroSphereStore';
 import { spacing } from '../../theme';
 
 export default function JournalRoute() {
-  const { articleId } = useLocalSearchParams<{ articleId: string }>();
+  const { articleId: rawArticleId } =
+    useLocalSearchParams<'/journal/[articleId]'>();
+  const articleId = parseArticleId(rawArticleId);
   const app = useAstroSphereState();
   const article = mockArticles.find((item) => item.id === articleId);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isFavourite = articleId
+    ? app.favouriteIds.includes(articleId)
+    : false;
 
-  if (!article) {
+  if (!article || !isFavourite) {
+    const returnToStory = () => {
+      if (article) {
+        router.replace(articleRoute(article.id));
+      } else {
+        router.replace(routes.home);
+      }
+    };
+
     return (
       <Screen contentStyle={{ paddingTop: spacing.xl }}>
-        <Header onBack={() => router.back()} title="Personal journal" />
+        <Header onBack={returnToStory} title="Personal journal" />
         <EmptyState
-          actionLabel="Go back"
+          actionLabel={article ? 'Back to story' : 'Go to Home'}
           icon="alert-circle"
-          message="This story is not available in the preview."
-          onAction={() => router.back()}
-          title="Story not found"
+          message={
+            article
+              ? 'Save this story to your favourites before adding a journal entry.'
+              : 'This story is not available in the preview.'
+          }
+          onAction={returnToStory}
+          title={article ? 'Story not saved' : 'Story not found'}
         />
       </Screen>
     );
