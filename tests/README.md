@@ -1,7 +1,7 @@
 # Preview smoke checks
 
-There is no automated test runner configured. For auth checks, use the DummyJSON demo login shown on the Login screen (`emilys` / `emilyspass`), try invalid and empty credentials, register with mismatched passwords, and verify that a simulated registration returns to Login with an explanation that it does not create a usable account.
+There is no automated test runner configured. Sign in with the DummyJSON demo account (`emilys` / `emilyspass`), verify Home loads articles from the Spaceflight News API, open a story and confirm its publisher link, then toggle favourites and edit a journal note.
 
-After login, verify the authenticated name and username on Home and Profile, then log out and confirm protected routes are no longer available. On iOS/Android, restart the app to verify SecureStore session restoration. On web, refresh to confirm the in-memory session resets.
+Check feed loading, retry after a failed request, empty results, and offline behavior. On a device, disconnect and reconnect to verify the feed refreshes; pull down on Home to refresh manually. Also try invalid article IDs and confirm they show a not-found state.
 
-Favourites, journal editing, article navigation, and discover loading/error/empty previews remain temporary and can be checked in the app.
+Recheck authentication/profile, logout, and protected routes. On iOS/Android, restart to verify SecureStore session restoration. Web tokens remain in memory and reset when the browser reloads. Favourites and journal entries are temporary Redux state and reset on sign-out or app restart.

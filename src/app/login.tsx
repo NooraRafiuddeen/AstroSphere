@@ -1,22 +1,26 @@
 import { router } from 'expo-router';
 import { LoginScreen } from '../features/auth/LoginScreen';
 import { routes } from '../navigation/routes';
-import { useAstroSphereState } from '../store/astroSphereStore';
+import { clearAuthFeedback, signIn } from '../store/authSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 
 export default function LoginRoute() {
-  const app = useAstroSphereState();
+  const dispatch = useAppDispatch();
+  const auth = useAppSelector((state) => state.auth);
 
   return (
     <LoginScreen
       feedback={
-        app.auth.status === 'unauthenticated' ? app.auth.feedback : null
+        auth.status === 'unauthenticated' ? auth.feedback : null
       }
-      onClearFeedback={app.clearAuthFeedback}
+      onClearFeedback={() => dispatch(clearAuthFeedback())}
       onCreateAccount={() => {
-        app.clearAuthFeedback();
+        dispatch(clearAuthFeedback());
         router.push(routes.register);
       }}
-      onLogin={app.login}
+      onLogin={async (username, password) => {
+        await dispatch(signIn({ username, password })).unwrap();
+      }}
     />
   );
 }

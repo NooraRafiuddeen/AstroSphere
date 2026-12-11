@@ -200,6 +200,7 @@ export function isUnauthorizedAuthError(error: unknown): boolean {
 }
 
 export function getAuthErrorMessage(error: unknown): string {
+  if (typeof error === 'string' && error.trim()) return error;
   if (error instanceof AuthApiError) return error.message;
   if (error instanceof Error && error.message) return error.message;
   return 'An unexpected authentication error occurred. Please try again.';

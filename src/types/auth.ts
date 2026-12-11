@@ -24,18 +24,6 @@ export type AuthFeedback = {
 };
 
 export type AuthState =
-  | {
-      status: 'restoring';
-      user: null;
-      feedback: null;
-    }
-  | {
-      status: 'unauthenticated';
-      user: null;
-      feedback: AuthFeedback | null;
-    }
-  | {
-      status: 'authenticated';
-      user: AuthUser;
-      feedback: null;
-    };
+  | { status: 'restoring'; user: null; feedback: null }
+  | { status: 'unauthenticated'; user: null; feedback: AuthFeedback | null }
+  | { status: 'authenticated'; user: AuthUser; feedback: null };

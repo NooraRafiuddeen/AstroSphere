@@ -1,4 +1,11 @@
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import type { ReactNode } from 'react';
 import { colors, spacing } from '../theme';
 
@@ -6,12 +13,16 @@ type ScreenProps = {
   children: ReactNode;
   contentStyle?: ViewStyle;
   scrollable?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 };
 
 export function Screen({
   children,
   contentStyle,
   scrollable = true,
+  refreshing = false,
+  onRefresh,
 }: ScreenProps) {
   if (!scrollable) {
     return <View style={[styles.scroll, styles.content, contentStyle]}>{children}</View>;
@@ -21,6 +32,17 @@ export function Screen({
     <ScrollView
       contentContainerStyle={[styles.content, contentStyle]}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh && Platform.OS !== 'web' ? (
+          <RefreshControl
+            colors={[colors.accent]}
+            onRefresh={onRefresh}
+            progressBackgroundColor={colors.card}
+            refreshing={refreshing}
+            tintColor={colors.accent}
+          />
+        ) : undefined
+      }
       showsVerticalScrollIndicator={false}
       style={styles.scroll}
     >

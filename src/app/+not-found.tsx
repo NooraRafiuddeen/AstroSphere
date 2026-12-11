@@ -3,11 +3,11 @@ import { EmptyState } from '../components/StateViews';
 import { Header } from '../components/Header';
 import { Screen } from '../components/Screen';
 import { routes } from '../navigation/routes';
-import { useAstroSphereState } from '../store/astroSphereStore';
+import { useAppSelector } from '../store/hooks';
 import { spacing } from '../theme';
 
 export default function NotFoundRoute() {
-  const { auth } = useAstroSphereState();
+  const auth = useAppSelector((state) => state.auth);
 
   if (auth.status !== 'authenticated') {
     return <Redirect href={routes.login} />;
