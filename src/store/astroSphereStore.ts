@@ -1,12 +1,21 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
 } from 'react';
 import type {
   HomePreviewState,
   JournalEntry,
 } from '../types';
+import {
+  getAuthErrorMessage,
+  login as loginWithDummyJson,
+  register as registerWithDummyJson,
+} from '../services/authApi';
+import { restoreAuthSession } from '../services/authSession';
+import { authTokenStorage } from '../storage/authTokenStorage';
+import type { AuthState } from '../types/auth';
 
 const initialEntries: Record<string, JournalEntry> = {
   'europa-ocean': {
@@ -21,6 +30,11 @@ const initialEntries: Record<string, JournalEntry> = {
 };
 
 export function useAstroSphereValue() {
+  const [auth, setAuth] = useState<AuthState>({
+    status: 'restoring',
+    user: null,
+    feedback: null,
+  });
   const [favouriteIds, setFavouriteIds] = useState<string[]>([
     'europa-ocean',
     'deep-field',
@@ -29,10 +43,38 @@ export function useAstroSphereValue() {
     useState<Record<string, JournalEntry>>(initialEntries);
   const [homePreviewState, setHomePreviewState] =
     useState<HomePreviewState>('loaded');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userName, setUserName] = useState('Maya Chen');
-  const [username, setUsername] = useState('maya');
   const [lightModePreview, setLightModePreview] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function restoreSession() {
+      try {
+        const user = await restoreAuthSession();
+        if (!active) return;
+        setAuth(
+          user
+            ? { status: 'authenticated', user, feedback: null }
+            : { status: 'unauthenticated', user: null, feedback: null },
+        );
+      } catch (error) {
+        if (!active) return;
+        setAuth({
+          status: 'unauthenticated',
+          user: null,
+          feedback: {
+            kind: 'error',
+            message: `We couldn't restore your saved session. ${getAuthErrorMessage(error)}`,
+          },
+        });
+      }
+    }
+
+    void restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function toggleFavourite(articleId: string) {
     setFavouriteIds((current) =>
@@ -53,32 +95,71 @@ export function useAstroSphereValue() {
     });
   }
 
-  function signIn(name: string, user: string) {
-    setUserName(name);
-    setUsername(user);
-    setIsAuthenticated(true);
+  async function login(username: string, password: string) {
+    const result = await loginWithDummyJson(username, password);
+    await authTokenStorage.set(result.tokens);
+    setAuth({
+      status: 'authenticated',
+      user: result.user,
+      feedback: null,
+    });
   }
 
-  function signOut() {
-    setIsAuthenticated(false);
-    setUserName('');
-    setUsername('');
+  async function register(fullName: string, username: string, password: string) {
+    await registerWithDummyJson({ fullName, username, password });
+    setAuth({
+      status: 'unauthenticated',
+      user: null,
+      feedback: {
+        kind: 'success',
+        message:
+          "DummyJSON accepted the simulated registration, but it doesn't save new accounts. Sign in with an existing DummyJSON demo account instead.",
+      },
+    });
+  }
+
+  function clearAuthFeedback() {
+    setAuth((current) =>
+      current.status === 'unauthenticated'
+        ? { ...current, feedback: null }
+        : current,
+    );
+  }
+
+  async function signOut() {
+    setAuth({
+      status: 'unauthenticated',
+      user: null,
+      feedback: null,
+    });
+    try {
+      await authTokenStorage.clear();
+    } catch (error) {
+      setAuth({
+        status: 'unauthenticated',
+        user: null,
+        feedback: {
+          kind: 'error',
+          message: `You have been signed out of this session, but the saved token could not be cleared. ${getAuthErrorMessage(error)}`,
+        },
+      });
+    }
   }
 
   return {
+    auth,
     favouriteIds,
     journalEntries,
     homePreviewState,
     setHomePreviewState,
-    isAuthenticated,
-    userName,
-    username,
     lightModePreview,
     setLightModePreview,
     toggleFavourite,
     saveJournalEntry,
     deleteJournalEntry,
-    signIn,
+    login,
+    register,
+    clearAuthFeedback,
     signOut,
   };
 }

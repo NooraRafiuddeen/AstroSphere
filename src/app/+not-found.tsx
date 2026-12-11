@@ -7,9 +7,9 @@ import { useAstroSphereState } from '../store/astroSphereStore';
 import { spacing } from '../theme';
 
 export default function NotFoundRoute() {
-  const { isAuthenticated } = useAstroSphereState();
+  const { auth } = useAstroSphereState();
 
-  if (!isAuthenticated) {
+  if (auth.status !== 'authenticated') {
     return <Redirect href={routes.login} />;
   }
 

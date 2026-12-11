@@ -1,17 +1,21 @@
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Header } from '../../components/Header';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
-import { simulateRegistration } from '../../services/mockAuth';
+import { getAuthErrorMessage } from '../../services/authApi';
 import { colors, fonts, radius, spacing } from '../../theme';
 import { validateRegistration } from '../../utils/validation';
 
 type RegistrationScreenProps = {
   onBack: () => void;
-  onRegister: (name: string, username: string) => void;
+  onRegister: (
+    fullName: string,
+    username: string,
+    password: string,
+  ) => Promise<void>;
 };
 
 export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenProps) {
@@ -20,17 +24,28 @@ export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenPro
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [requestError, setRequestError] = useState('');
   const [loading, setLoading] = useState(false);
+  const submissionInProgress = useRef(false);
 
   async function handleRegister() {
+    if (submissionInProgress.current) return;
+
     const validation = validateRegistration(name, username, password, confirmPassword);
     setErrors(validation);
     if (Object.keys(validation).length > 0) return;
 
+    submissionInProgress.current = true;
     setLoading(true);
-    const user = await simulateRegistration(name.trim(), username.trim());
-    setLoading(false);
-    onRegister(user.name, user.username);
+    setRequestError('');
+    try {
+      await onRegister(name.trim(), username.trim(), password);
+    } catch (error) {
+      setRequestError(getAuthErrorMessage(error));
+    } finally {
+      submissionInProgress.current = false;
+      setLoading(false);
+    }
   }
 
   return (
@@ -109,6 +124,12 @@ export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenPro
           title="Create account"
         />
       </View>
+      {requestError ? (
+        <View accessibilityRole="alert" style={styles.requestError}>
+          <Feather color={colors.danger} name="alert-circle" size={17} />
+          <Text style={styles.requestErrorText}>{requestError}</Text>
+        </View>
+      ) : null}
       <View style={styles.footer}>
         <Text style={styles.footerText}>Already have an account?</Text>
         <Pressable
@@ -120,7 +141,7 @@ export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenPro
         </Pressable>
       </View>
       <Text style={styles.disclaimer}>
-        This is a Phase 3 preview. Account details are not saved.
+        DummyJSON simulates registration; new accounts are not saved and cannot sign in.
       </Text>
     </Screen>
   );
@@ -162,5 +183,22 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 11,
     textAlign: 'center',
+  },
+  requestError: {
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: 'rgba(251, 113, 133, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 113, 133, 0.24)',
+  },
+  requestErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

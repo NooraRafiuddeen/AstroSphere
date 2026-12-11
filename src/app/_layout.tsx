@@ -12,7 +12,17 @@ import { useAstroSphereState } from '../store/astroSphereStore';
 import { colors, fonts } from '../theme';
 
 function AppNavigator() {
-  const { isAuthenticated } = useAstroSphereState();
+  const { auth } = useAstroSphereState();
+
+  if (auth.status === 'restoring') {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.accent} size="large" />
+      </View>
+    );
+  }
+
+  const isAuthenticated = auth.status === 'authenticated';
 
   return (
     <Stack

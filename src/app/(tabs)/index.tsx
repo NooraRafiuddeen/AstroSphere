@@ -6,6 +6,8 @@ import { useAstroSphereState } from '../../store/astroSphereStore';
 export default function DiscoverRoute() {
   const app = useAstroSphereState();
 
+  if (app.auth.status !== 'authenticated') return null;
+
   return (
     <DiscoverScreen
       favouriteIds={app.favouriteIds}
@@ -14,7 +16,7 @@ export default function DiscoverRoute() {
       onOpenProfile={() => router.navigate(routes.profile)}
       onSetPreviewState={app.setHomePreviewState}
       onToggleFavourite={app.toggleFavourite}
-      userName={app.userName}
+      userName={app.auth.user.firstName}
     />
   );
 }

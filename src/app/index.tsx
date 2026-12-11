@@ -3,6 +3,10 @@ import { routes } from '../navigation/routes';
 import { useAstroSphereState } from '../store/astroSphereStore';
 
 export default function IndexRoute() {
-  const { isAuthenticated } = useAstroSphereState();
-  return <Redirect href={isAuthenticated ? routes.home : routes.login} />;
+  const { auth } = useAstroSphereState();
+  return (
+    <Redirect
+      href={auth.status === 'authenticated' ? routes.home : routes.login}
+    />
+  );
 }

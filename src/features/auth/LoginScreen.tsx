@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -9,31 +9,55 @@ import {
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
-import { simulateSignIn } from '../../services/mockAuth';
+import { getAuthErrorMessage } from '../../services/authApi';
 import { colors, fonts, radius, spacing } from '../../theme';
+import type { AuthFeedback } from '../../types/auth';
 import { validateLogin } from '../../utils/validation';
 
 type LoginScreenProps = {
   onCreateAccount: () => void;
-  onLogin: (name: string, username: string) => void;
+  onLogin: (username: string, password: string) => Promise<void>;
+  onClearFeedback: () => void;
+  feedback: AuthFeedback | null;
 };
 
-export function LoginScreen({ onCreateAccount, onLogin }: LoginScreenProps) {
-  const [username, setUsername] = useState('maya');
-  const [password, setPassword] = useState('space123');
+export function LoginScreen({
+  onCreateAccount,
+  onLogin,
+  onClearFeedback,
+  feedback,
+}: LoginScreenProps) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [requestError, setRequestError] = useState('');
   const [loading, setLoading] = useState(false);
+  const submissionInProgress = useRef(false);
 
   async function handleSignIn() {
+    if (submissionInProgress.current) return;
+
     const validation = validateLogin(username, password);
     setErrors(validation);
     if (Object.keys(validation).length > 0) return;
 
+    submissionInProgress.current = true;
     setLoading(true);
-    const user = await simulateSignIn(username.trim());
-    setLoading(false);
-    onLogin(user.name, user.username);
+    setRequestError('');
+    onClearFeedback();
+    try {
+      await onLogin(username.trim(), password);
+    } catch (error) {
+      setRequestError(getAuthErrorMessage(error));
+    } finally {
+      submissionInProgress.current = false;
+      setLoading(false);
+    }
   }
+
+  const displayedFeedback = requestError
+    ? { kind: 'error' as const, message: requestError }
+    : feedback;
 
   return (
     <Screen contentStyle={styles.content}>
@@ -62,8 +86,10 @@ export function LoginScreen({ onCreateAccount, onLogin }: LoginScreenProps) {
           onChangeText={(value) => {
             setUsername(value);
             setErrors((current) => ({ ...current, username: '' }));
+            setRequestError('');
+            onClearFeedback();
           }}
-          placeholder="Your username"
+          placeholder="Enter your DummyJSON username"
           textContentType="username"
           value={username}
         />
@@ -74,8 +100,10 @@ export function LoginScreen({ onCreateAccount, onLogin }: LoginScreenProps) {
           onChangeText={(value) => {
             setPassword(value);
             setErrors((current) => ({ ...current, password: '' }));
+            setRequestError('');
+            onClearFeedback();
           }}
-          placeholder="Your password"
+          placeholder="Enter your password"
           secureTextEntry
           textContentType="password"
           value={password}
@@ -87,6 +115,28 @@ export function LoginScreen({ onCreateAccount, onLogin }: LoginScreenProps) {
           title="Sign in"
         />
       </View>
+      {displayedFeedback ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.feedback,
+            displayedFeedback.kind === 'error'
+              ? styles.feedbackError
+              : styles.feedbackSuccess,
+          ]}
+        >
+          <Feather
+            color={
+              displayedFeedback.kind === 'error'
+                ? colors.danger
+                : colors.success
+            }
+            name={displayedFeedback.kind === 'error' ? 'alert-circle' : 'check-circle'}
+            size={17}
+          />
+          <Text style={styles.feedbackText}>{displayedFeedback.message}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>New to AstroSphere?</Text>
@@ -102,7 +152,7 @@ export function LoginScreen({ onCreateAccount, onLogin }: LoginScreenProps) {
       <View style={styles.demoNotice}>
         <Feather color={colors.accent} name="info" size={15} />
         <Text style={styles.demoText}>
-          Preview only — any username and a 6+ character password will work.
+          Demo account: emilys / emilyspass. New registrations do not create sign-in accounts.
         </Text>
       </View>
     </Screen>
@@ -162,6 +212,30 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(56, 189, 248, 0.08)',
   },
   demoText: {
+    flex: 1,
+    color: colors.secondaryText,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  feedback: {
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    borderRadius: radius.sm,
+  },
+  feedbackError: {
+    backgroundColor: 'rgba(251, 113, 133, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 113, 133, 0.24)',
+  },
+  feedbackSuccess: {
+    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.22)',
+  },
+  feedbackText: {
     flex: 1,
     color: colors.secondaryText,
     fontFamily: fonts.regular,
