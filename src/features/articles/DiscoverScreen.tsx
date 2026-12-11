@@ -9,41 +9,70 @@ import {
 } from 'react-native';
 import { ArticleCard } from '../../components/ArticleCard';
 import { Button } from '../../components/Button';
-import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../components/StateViews';
 import { Screen } from '../../components/Screen';
-import { mockArticles } from '../../services/mockArticles';
+import type { Article } from '../../types';
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
-import type { HomePreviewState } from '../../types';
+import { formatPublishedAt } from '../../utils/formatPublishedAt';
 
 type DiscoverScreenProps = {
   userName: string;
-  favouriteIds: string[];
-  homePreviewState: HomePreviewState;
-  onSetPreviewState: (state: HomePreviewState) => void;
-  onOpenArticle: (articleId: string) => void;
-  onToggleFavourite: (articleId: string) => void;
+  articles: Article[];
+  favouriteIds: number[];
+  isLoading: boolean;
+  isRefreshing: boolean;
+  errorMessage: string | null;
+  isOffline: boolean;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  onRefresh: () => void;
+  onLoadMore: () => void;
+  onOpenArticle: (articleId: number) => void;
+  onToggleFavourite: (articleId: number) => void;
   onOpenProfile: () => void;
 };
 
 export function DiscoverScreen({
   userName,
+  articles,
   favouriteIds,
-  homePreviewState,
-  onSetPreviewState,
+  isLoading,
+  isRefreshing,
+  errorMessage,
+  isOffline,
+  hasMore,
+  isLoadingMore,
+  onRefresh,
+  onLoadMore,
   onOpenArticle,
   onToggleFavourite,
   onOpenProfile,
 }: DiscoverScreenProps) {
-  const [featuredImageFailed, setFeaturedImageFailed] = useState(false);
-  const featuredArticle = mockArticles[0];
+  const [failedFeaturedImageUrl, setFailedFeaturedImageUrl] =
+    useState<string | null>(null);
+  const featuredArticle = articles[0];
   const firstName = userName.split(' ')[0];
+  const featuredImageUrl = featuredArticle?.imageUrl;
+  const featuredImageAvailable =
+    typeof featuredImageUrl === 'string' &&
+    failedFeaturedImageUrl !== featuredImageUrl;
 
   return (
-    <Screen contentStyle={styles.content}>
+    <Screen
+      contentStyle={styles.content}
+      onRefresh={onRefresh}
+      refreshing={isRefreshing}
+    >
       <View style={styles.topRow}>
         <View style={styles.greeting}>
           <Text style={styles.kicker}>GOOD EVENING</Text>
-          <Text style={styles.hello}>Hello, {firstName} <Text style={styles.wave}>✦</Text></Text>
+          <Text style={styles.hello}>
+            Hello, {firstName} <Text style={styles.wave}>✦</Text>
+          </Text>
         </View>
         <Pressable
           accessibilityLabel="Open profile"
@@ -51,7 +80,9 @@ export function DiscoverScreen({
           onPress={onOpenProfile}
           style={styles.avatar}
         >
-          <Text style={styles.avatarText}>{firstName.slice(0, 1).toUpperCase()}</Text>
+          <Text style={styles.avatarText}>
+            {firstName.slice(0, 1).toUpperCase()}
+          </Text>
           <View style={styles.onlineDot} />
         </Pressable>
       </View>
@@ -59,131 +90,186 @@ export function DiscoverScreen({
       <View style={styles.headingRow}>
         <View style={styles.heading}>
           <Text style={styles.pageTitle}>Discover space</Text>
-          <Text style={styles.pageSubtitle}>A universe of wonder, made for you.</Text>
+          <Text style={styles.pageSubtitle}>
+            A universe of wonder, made for you.
+          </Text>
         </View>
         <View style={styles.telescopeIcon}>
           <Feather color={colors.accent} name="star" size={19} />
         </View>
       </View>
 
-      {homePreviewState === 'loading' ? (
-        <View style={styles.stateWrap}>
-          <LoadingState title="Scanning the skies" message="A fresh batch of discoveries is on its way." />
-          <Button onPress={() => onSetPreviewState('loaded')} title="Show latest stories" variant="secondary" />
-        </View>
-      ) : homePreviewState === 'error' ? (
-        <ErrorState
-          message="We couldn't reach the discovery feed. Your saved stories are still here."
-          onAction={() => onSetPreviewState('loaded')}
-          title="The signal got fuzzy"
-        />
-      ) : homePreviewState === 'empty' ? (
-        <EmptyState
-          actionLabel="Explore all stories"
-          message="There are no new stories in this preview right now. Check back soon for another cosmic discovery."
-          onAction={() => onSetPreviewState('loaded')}
-          title="A quiet patch of space"
-        />
+      {!articles.length ? (
+        isOffline ? (
+          <ErrorState
+            message="Connect to the internet to discover the latest space stories."
+            onAction={onRefresh}
+            title="You're offline"
+          />
+        ) : isLoading ? (
+          <LoadingState
+            message="Gathering the latest stories from the cosmos."
+            title="Scanning the skies"
+          />
+        ) : isLoadingMore ? (
+          <LoadingState
+            message="Looking across more pages for astronomy-focused stories."
+            title="Searching further into space"
+          />
+        ) : errorMessage ? (
+          <ErrorState
+            message={errorMessage}
+            onAction={onRefresh}
+            title="The signal got fuzzy"
+          />
+        ) : (
+          <EmptyState
+            actionLabel={hasMore ? 'Load more stories' : 'Refresh articles'}
+            message={
+              hasMore
+                ? 'There were no astronomy-focused stories on this page. Search the next page.'
+                : 'There are no astronomy-focused articles in the feed right now. Check back soon.'
+            }
+            onAction={hasMore ? onLoadMore : onRefresh}
+            title={hasMore ? 'Looking deeper into space' : 'A quiet patch of space'}
+          />
+        )
       ) : (
         <>
+          {isOffline ? (
+            <View style={styles.statusBanner}>
+              <Feather color={colors.accent} name="wifi-off" size={16} />
+              <Text style={styles.statusText}>
+                Offline · Showing the articles already loaded.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onRefresh}
+                style={styles.retryButton}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {errorMessage ? (
+            <View style={styles.statusBanner}>
+              <Feather color={colors.danger} name="alert-circle" size={16} />
+              <Text style={styles.statusText}>{errorMessage}</Text>
+              <Button
+                compact
+                onPress={onRefresh}
+                title="Retry"
+                variant="secondary"
+              />
+            </View>
+          ) : null}
+
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionEyebrow}>EDITOR’S PICK</Text>
+            <Text style={styles.sectionEyebrow}>FEATURED STORY</Text>
             <View style={styles.liveTag}>
               <View style={styles.liveDot} />
               <Text style={styles.liveLabel}>FEATURED</Text>
             </View>
           </View>
-          <View style={styles.featuredCard}>
-            <Pressable
-              accessibilityLabel={`Read ${featuredArticle.title}`}
-              accessibilityRole="button"
-              onPress={() => onOpenArticle(featuredArticle.id)}
-              style={styles.featuredImageWrap}
-            >
-              {!featuredImageFailed ? (
-                <Image
-                  accessibilityLabel="Icy moon floating in deep space"
-                  onError={() => setFeaturedImageFailed(true)}
-                  resizeMode="cover"
-                  source={{ uri: featuredArticle.imageUrl }}
-                  style={styles.featuredImage}
-                />
-              ) : (
-                <View style={[styles.featuredImage, styles.imageFallback]}>
-                  <Feather color={colors.accent} name="globe" size={42} />
-                </View>
-              )}
-              <View style={styles.featuredShade} />
-              <View style={styles.featuredCopy}>
-                <Text style={styles.featuredCategory}>{featuredArticle.category}</Text>
-                <Text numberOfLines={3} style={styles.featuredTitle}>
-                  {featuredArticle.title}
-                </Text>
-                <Text style={styles.featuredMeta}>
-                  {featuredArticle.source}  ·  {featuredArticle.readTime}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityLabel={
-                favouriteIds.includes(featuredArticle.id)
-                  ? 'Remove featured article from favourites'
-                  : 'Save featured article'
-              }
-              accessibilityRole="button"
-              onPress={() => onToggleFavourite(featuredArticle.id)}
-              style={styles.featuredHeart}
-            >
-              <Feather
-                color={
-                  favouriteIds.includes(featuredArticle.id)
-                    ? colors.danger
-                    : colors.text
-                }
-                fill={
-                  favouriteIds.includes(featuredArticle.id)
-                    ? colors.danger
-                    : 'transparent'
-                }
-                name="heart"
-                size={18}
-              />
-            </Pressable>
-          </View>
-
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Latest discoveries</Text>
-              <Text style={styles.sectionHint}>Fresh from across the cosmos</Text>
-            </View>
-            <Feather color={colors.secondaryText} name="arrow-down-right" size={18} />
-          </View>
-          {mockArticles.slice(1).map((article) => (
-            <ArticleCard
-              article={article}
-              isFavourite={favouriteIds.includes(article.id)}
-              key={article.id}
-              onPress={() => onOpenArticle(article.id)}
-              onToggleFavourite={() => onToggleFavourite(article.id)}
-            />
-          ))}
-          <View style={styles.previewStates}>
-            <Text style={styles.previewLabel}>PREVIEW STATES</Text>
-            <View style={styles.previewButtons}>
-              {(['loading', 'error', 'empty'] as const).map((state) => (
-                <Pressable
-                  accessibilityRole="button"
-                  key={state}
-                  onPress={() => onSetPreviewState(state)}
-                  style={styles.previewButton}
-                >
-                  <Text style={styles.previewButtonText}>
-                    {state[0].toUpperCase() + state.slice(1)}
+          {featuredArticle ? (
+            <View style={styles.featuredCard}>
+              <Pressable
+                accessibilityLabel={`Read ${featuredArticle.title}`}
+                accessibilityRole="button"
+                onPress={() => onOpenArticle(featuredArticle.id)}
+                style={styles.featuredImageWrap}
+              >
+                {featuredImageAvailable ? (
+                  <Image
+                    accessibilityLabel={`Space image for ${featuredArticle.title}`}
+                    onError={() =>
+                      setFailedFeaturedImageUrl(featuredImageUrl)
+                    }
+                    resizeMode="cover"
+                    source={{ uri: featuredImageUrl }}
+                    style={styles.featuredImage}
+                  />
+                ) : (
+                  <View style={[styles.featuredImage, styles.imageFallback]}>
+                    <Feather color={colors.accent} name="globe" size={42} />
+                  </View>
+                )}
+                <View style={styles.featuredShade} />
+                <View style={styles.featuredCopy}>
+                  <Text numberOfLines={3} style={styles.featuredTitle}>
+                    {featuredArticle.title}
                   </Text>
-                </Pressable>
-              ))}
+                  <Text numberOfLines={2} style={styles.featuredSummary}>
+                    {featuredArticle.summary}
+                  </Text>
+                  <Text style={styles.featuredMeta}>
+                    {featuredArticle.newsSite} ·{' '}
+                    {formatPublishedAt(featuredArticle.publishedAt)}
+                  </Text>
+                </View>
+              </Pressable>
+              <Pressable
+                accessibilityLabel={
+                  favouriteIds.includes(featuredArticle.id)
+                    ? 'Remove featured article from favourites'
+                    : 'Save featured article'
+                }
+                accessibilityRole="button"
+                onPress={() => onToggleFavourite(featuredArticle.id)}
+                style={styles.featuredHeart}
+              >
+                <Feather
+                  color={
+                    favouriteIds.includes(featuredArticle.id)
+                      ? colors.danger
+                      : colors.text
+                  }
+                  fill={
+                    favouriteIds.includes(featuredArticle.id)
+                      ? colors.danger
+                      : 'transparent'
+                  }
+                  name="heart"
+                  size={18}
+                />
+              </Pressable>
             </View>
-          </View>
+          ) : null}
+
+          {articles.length > 1 ? (
+            <>
+              <View style={styles.sectionHeader}>
+                <View>
+                  <Text style={styles.sectionTitle}>Latest discoveries</Text>
+                  <Text style={styles.sectionHint}>
+                    Fresh from across the cosmos
+                  </Text>
+                </View>
+                <Feather
+                  color={colors.secondaryText}
+                  name="arrow-down-right"
+                  size={18}
+                />
+              </View>
+              {articles.slice(1).map((article) => (
+                <ArticleCard
+                  article={article}
+                  isFavourite={favouriteIds.includes(article.id)}
+                  key={article.id}
+                  onPress={() => onOpenArticle(article.id)}
+                  onToggleFavourite={() => onToggleFavourite(article.id)}
+                />
+              ))}
+            </>
+          ) : null}
+          {hasMore ? (
+            <Button
+              loading={isLoadingMore}
+              onPress={onLoadMore}
+              title="Load more stories"
+              variant="secondary"
+            />
+          ) : null}
         </>
       )}
     </Screen>
@@ -229,7 +315,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.background,
   },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   heading: { gap: spacing.xs },
   pageTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 27 },
   pageSubtitle: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 13 },
@@ -271,17 +361,36 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     ...shadows.card,
   },
-  featuredImageWrap: { height: 236, position: 'relative' },
+  featuredImageWrap: { height: 268, position: 'relative' },
   featuredImage: { width: '100%', height: '100%' },
-  imageFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardRaised },
+  imageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cardRaised,
+  },
   featuredShade: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(5, 10, 23, 0.28)',
+    backgroundColor: 'rgba(5, 10, 23, 0.42)',
   },
-  featuredCopy: { position: 'absolute', left: spacing.lg, right: 60, bottom: spacing.lg, gap: spacing.xs },
-  featuredCategory: { color: colors.accent, fontFamily: fonts.bold, fontSize: 10, letterSpacing: 1 },
+  featuredCopy: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: 60,
+    bottom: spacing.lg,
+    gap: spacing.xs,
+  },
   featuredTitle: { color: colors.white, fontFamily: fonts.bold, fontSize: 19, lineHeight: 25 },
-  featuredMeta: { color: 'rgba(248, 250, 252, 0.78)', fontFamily: fonts.medium, fontSize: 11 },
+  featuredSummary: {
+    color: 'rgba(248, 250, 252, 0.84)',
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  featuredMeta: {
+    color: 'rgba(248, 250, 252, 0.78)',
+    fontFamily: fonts.medium,
+    fontSize: 10,
+  },
   featuredHeart: {
     position: 'absolute',
     top: spacing.md,
@@ -294,19 +403,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sectionTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 18 },
-  sectionHint: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 12, marginTop: spacing.xxs },
-  stateWrap: { gap: spacing.md },
-  previewStates: { gap: spacing.sm, paddingTop: spacing.xs },
-  previewLabel: { color: colors.mutedText, fontFamily: fonts.bold, fontSize: 9, letterSpacing: 1 },
-  previewButtons: { flexDirection: 'row', gap: spacing.xs },
-  previewButton: {
+  sectionHint: {
+    color: colors.secondaryText,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    marginTop: spacing.xxs,
+  },
+  statusBanner: {
     minHeight: 48,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
   },
-  previewButtonText: { color: colors.secondaryText, fontFamily: fonts.medium, fontSize: 11 },
+  statusText: {
+    flex: 1,
+    color: colors.secondaryText,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  retryButton: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  retryText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 12 },
 });

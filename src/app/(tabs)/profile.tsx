@@ -1,28 +1,30 @@
-import { router } from 'expo-router';
 import { ProfileScreen } from '../../features/profile/ProfileScreen';
-import { routes } from '../../navigation/routes';
-import { useAstroSphereState } from '../../store/astroSphereStore';
+import { setLightModePreview } from '../../store/contentSlice';
+import { signOut } from '../../store/authSlice';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
 
 export default function ProfileRoute() {
-  const app = useAstroSphereState();
+  const dispatch = useAppDispatch();
+  const auth = useAppSelector((state) => state.auth);
+  const lightModePreview = useAppSelector(
+    (state) => state.content.lightModePreview,
+  );
 
-  if (app.auth.status !== 'authenticated') return null;
+  if (auth.status !== 'authenticated') return null;
 
   return (
     <ProfileScreen
-      firstName={app.auth.user.firstName}
-      imageUrl={app.auth.user.image}
-      lastName={app.auth.user.lastName}
-      lightModePreview={app.lightModePreview}
-      onPreviewState={(state) => {
-        app.setHomePreviewState(state);
-        router.navigate(routes.home);
+      firstName={auth.user.firstName}
+      imageUrl={auth.user.image}
+      lastName={auth.user.lastName}
+      lightModePreview={lightModePreview}
+      onSignOut={() => {
+        void dispatch(signOut());
       }}
-      onSignOut={app.signOut}
       onToggleLightMode={() =>
-        app.setLightModePreview((current) => !current)
+        dispatch(setLightModePreview(!lightModePreview))
       }
-      username={app.auth.user.username}
+      username={auth.user.username}
     />
   );
 }

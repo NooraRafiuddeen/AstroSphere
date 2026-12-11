@@ -2,7 +2,6 @@ import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   Image,
-  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -10,7 +9,6 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
-import type { HomePreviewState } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
 
 type ProfileScreenProps = {
@@ -21,7 +19,6 @@ type ProfileScreenProps = {
   lightModePreview: boolean;
   onToggleLightMode: () => void;
   onSignOut: () => void;
-  onPreviewState: (state: HomePreviewState) => void;
 };
 
 export function ProfileScreen({
@@ -32,7 +29,6 @@ export function ProfileScreen({
   lightModePreview,
   onToggleLightMode,
   onSignOut,
-  onPreviewState,
 }: ProfileScreenProps) {
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const name = [firstName, lastName].filter(Boolean).join(' ');
@@ -87,32 +83,6 @@ export function ProfileScreen({
           value={lightModePreview}
           thumbColor={colors.text}
         />
-      </View>
-
-      <View style={styles.previewCard}>
-        <View style={styles.previewHeading}>
-          <View style={styles.previewIcon}>
-            <Feather color={colors.accent} name="eye" size={16} />
-          </View>
-          <View style={styles.previewCopy}>
-            <Text style={styles.settingTitle}>Preview app states</Text>
-            <Text style={styles.settingHint}>Try the discover loading, error, and empty screens.</Text>
-          </View>
-        </View>
-        <View style={styles.previewActions}>
-          {(['loading', 'error', 'empty'] as const).map((state) => (
-            <Pressable
-              accessibilityRole="button"
-              key={state}
-              onPress={() => onPreviewState(state)}
-              style={styles.previewButton}
-            >
-              <Text style={styles.previewButtonLabel}>
-                {state[0].toUpperCase() + state.slice(1)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
       </View>
 
       <View style={styles.phaseNote}>
@@ -208,34 +178,6 @@ const styles = StyleSheet.create({
   settingCopy: { flex: 1, gap: spacing.xxs },
   settingTitle: { color: colors.text, fontFamily: fonts.medium, fontSize: 13 },
   settingHint: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 10, lineHeight: 15 },
-  previewCard: {
-    padding: spacing.md,
-    gap: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  previewHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  previewIcon: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 13,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
-  },
-  previewCopy: { flex: 1, gap: spacing.xxs },
-  previewActions: { flexDirection: 'row', gap: spacing.xs },
-  previewButton: {
-    minHeight: 48,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.cardRaised,
-  },
-  previewButtonLabel: { color: colors.text, fontFamily: fonts.medium, fontSize: 11 },
   phaseNote: {
     padding: spacing.md,
     flexDirection: 'row',

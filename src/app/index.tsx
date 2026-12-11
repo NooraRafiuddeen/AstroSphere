@@ -1,9 +1,9 @@
 import { Redirect } from 'expo-router';
 import { routes } from '../navigation/routes';
-import { useAstroSphereState } from '../store/astroSphereStore';
+import { useAppSelector } from '../store/hooks';
 
 export default function IndexRoute() {
-  const { auth } = useAstroSphereState();
+  const auth = useAppSelector((state) => state.auth);
   return (
     <Redirect
       href={auth.status === 'authenticated' ? routes.home : routes.login}

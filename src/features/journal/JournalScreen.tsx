@@ -14,11 +14,6 @@ import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
 
-const samplePhotos = [
-  'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=85',
-];
-
 type JournalScreenProps = {
   article: Article;
   initialEntry?: JournalEntry;
@@ -39,7 +34,6 @@ export function JournalScreen({
     initialEntry?.photoUrl ?? null,
   );
   const [permissionMessage, setPermissionMessage] = useState('');
-  const [samplePhotoIndex, setSamplePhotoIndex] = useState(0);
 
   function showPhotoPermission(kind: 'camera' | 'gallery') {
     const source = kind === 'camera' ? 'Camera' : 'Gallery';
@@ -63,7 +57,7 @@ export function JournalScreen({
         <View style={styles.articleCopy}>
           <Text style={styles.articleLabel}>SAVED STORY</Text>
           <Text numberOfLines={2} style={styles.articleTitle}>{article.title}</Text>
-          <Text style={styles.articleSource}>{article.source}</Text>
+          <Text style={styles.articleSource}>{article.newsSite}</Text>
         </View>
       </View>
 
@@ -125,7 +119,7 @@ export function JournalScreen({
       {photoUrl ? (
         <View style={styles.photoCard}>
           <Image
-            accessibilityLabel="Attached sample photo"
+            accessibilityLabel="Attached journal photo"
             resizeMode="cover"
             source={{ uri: photoUrl }}
             style={styles.photo}
@@ -133,33 +127,19 @@ export function JournalScreen({
           <View style={styles.photoOverlay}>
             <View style={styles.sampleLabel}>
               <Feather color={colors.white} name="image" size={13} />
-              <Text style={styles.sampleText}>SAMPLE PHOTO</Text>
+              <Text style={styles.sampleText}>ATTACHED PHOTO</Text>
             </View>
-            <View style={styles.photoButtons}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setSamplePhotoIndex((index) => (index + 1) % samplePhotos.length);
-                  setPhotoUrl(samplePhotos[(samplePhotoIndex + 1) % samplePhotos.length]);
-                  setPermissionMessage('Sample attachment replaced. Camera and gallery access are not implemented in this preview.');
-                }}
-                style={styles.photoButton}
-              >
-                <Feather color={colors.white} name="refresh-cw" size={14} />
-                <Text style={styles.photoButtonText}>Replace</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setPhotoUrl(null);
-                  setPermissionMessage('');
-                }}
-                style={styles.photoButton}
-              >
-                <Feather color={colors.white} name="trash-2" size={14} />
-                <Text style={styles.photoButtonText}>Remove</Text>
-              </Pressable>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setPhotoUrl(null);
+                setPermissionMessage('');
+              }}
+              style={styles.photoButton}
+            >
+              <Feather color={colors.white} name="trash-2" size={14} />
+              <Text style={styles.photoButtonText}>Remove</Text>
+            </Pressable>
           </View>
         </View>
       ) : (

@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { formatPublishedAt } from '../utils/formatPublishedAt';
 
 type ArticleCardProps = {
   article: Article;
@@ -27,17 +28,20 @@ export function ArticleCard({
   journalEntry = false,
   photoEntry = false,
 }: ArticleCardProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const imageUrl = article.imageUrl;
+  const imageAvailable =
+    typeof imageUrl === 'string' && failedImageUrl !== imageUrl;
 
   return (
     <View style={styles.card}>
       <View style={styles.imageWrap}>
-        {!imageFailed ? (
+        {imageAvailable ? (
           <Image
             accessibilityLabel={`Space image for ${article.title}`}
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedImageUrl(imageUrl)}
             resizeMode="cover"
-            source={{ uri: article.imageUrl }}
+            source={{ uri: imageUrl }}
             style={styles.image}
           />
         ) : (
@@ -45,9 +49,6 @@ export function ArticleCard({
             <Feather color={colors.accent} name="globe" size={30} />
           </View>
         )}
-        <View style={styles.category}>
-          <Text style={styles.categoryText}>{article.category}</Text>
-        </View>
         <Pressable
           accessibilityLabel={
             isFavourite ? 'Remove from favourites' : 'Add to favourites'
@@ -80,10 +81,12 @@ export function ArticleCard({
           <View style={styles.sourceRow}>
             <Feather color={colors.accent} name="radio" size={13} />
             <Text numberOfLines={1} style={styles.source}>
-              {article.source}
+              {article.newsSite}
             </Text>
           </View>
-          <Text style={styles.date}>{article.publishedAt}</Text>
+          <Text style={styles.date}>
+            {formatPublishedAt(article.publishedAt)}
+          </Text>
         </View>
         {(journalEntry || photoEntry) && (
           <View style={styles.badges}>
@@ -121,21 +124,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.cardRaised,
-  },
-  category: {
-    position: 'absolute',
-    left: spacing.md,
-    bottom: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(11, 17, 32, 0.82)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  categoryText: {
-    color: colors.accent,
-    fontFamily: fonts.bold,
-    fontSize: 10,
-    letterSpacing: 0.7,
   },
   heart: {
     position: 'absolute',

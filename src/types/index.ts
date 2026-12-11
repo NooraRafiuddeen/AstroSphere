@@ -1,14 +1,10 @@
-export type HomePreviewState = 'loaded' | 'loading' | 'error' | 'empty';
-
 export type Article = {
-  id: string;
+  id: number;
   title: string;
   summary: string;
-  source: string;
+  newsSite: string;
   publishedAt: string;
-  imageUrl: string;
-  category: string;
-  readTime: string;
+  imageUrl: string | null;
   url: string;
 };
 

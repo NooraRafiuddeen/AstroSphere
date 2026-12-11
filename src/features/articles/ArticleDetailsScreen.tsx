@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import {
   Image,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +13,7 @@ import { Header } from '../../components/Header';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
+import { formatPublishedAt } from '../../utils/formatPublishedAt';
 
 type ArticleDetailsScreenProps = {
   article: Article;
@@ -31,8 +32,11 @@ export function ArticleDetailsScreen({
   onToggleFavourite,
   onOpenJournal,
 }: ArticleDetailsScreenProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [publisherError, setPublisherError] = useState('');
+  const imageUrl = article.imageUrl;
+  const imageAvailable =
+    typeof imageUrl === 'string' && failedImageUrl !== imageUrl;
 
   function openPublisher() {
     setPublisherError('');
@@ -45,12 +49,12 @@ export function ArticleDetailsScreen({
     <Screen contentStyle={styles.content}>
       <Header onBack={onBack} title="Story" />
       <View style={styles.imageWrap}>
-        {!imageFailed ? (
+        {imageAvailable ? (
           <Image
             accessibilityLabel={`Space image for ${article.title}`}
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedImageUrl(imageUrl)}
             resizeMode="cover"
-            source={{ uri: article.imageUrl }}
+            source={{ uri: imageUrl }}
             style={styles.image}
           />
         ) : (
@@ -60,34 +64,24 @@ export function ArticleDetailsScreen({
         )}
         <View style={styles.imageBadge}>
           <Feather color={colors.accent} name="radio" size={13} />
-          <Text style={styles.imageBadgeText}>{article.category}</Text>
+          <Text numberOfLines={1} style={styles.imageBadgeText}>
+            {article.newsSite}
+          </Text>
         </View>
       </View>
 
       <View style={styles.metadata}>
         <View style={styles.source}>
           <Feather color={colors.accent} name="bookmark" size={14} />
-          <Text style={styles.sourceText}>{article.source}</Text>
+          <Text style={styles.sourceText}>{article.newsSite}</Text>
         </View>
-        <Text style={styles.date}>{article.publishedAt}</Text>
+        <Text style={styles.date}>
+          {formatPublishedAt(article.publishedAt)}
+        </Text>
       </View>
 
       <Text style={styles.title}>{article.title}</Text>
       <Text style={styles.summary}>{article.summary}</Text>
-
-      <View style={styles.detailCard}>
-        <Text style={styles.sectionHeading}>A little more about this story</Text>
-        <Text style={styles.body}>
-          {article.summary} Researchers continue to compare observations from
-          across the solar system, revealing new details about the worlds that
-          share our cosmic neighborhood. This preview keeps the story summary
-          local; the full article opens at its original publisher.
-        </Text>
-        <View style={styles.readTime}>
-          <Feather color={colors.secondaryText} name="clock" size={14} />
-          <Text style={styles.readTimeText}>{article.readTime}</Text>
-        </View>
-      </View>
 
       <Button
         icon="external-link"
@@ -177,18 +171,7 @@ const styles = StyleSheet.create({
   date: { color: colors.mutedText, fontFamily: fonts.regular, fontSize: 11 },
   title: { color: colors.text, fontFamily: fonts.bold, fontSize: 24, lineHeight: 32 },
   summary: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 15, lineHeight: 23 },
-  detailCard: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.sm,
-  },
   sectionHeading: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },
-  body: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 13, lineHeight: 21 },
-  readTime: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
-  readTimeText: { color: colors.secondaryText, fontFamily: fonts.medium, fontSize: 12 },
   journalCard: {
     padding: spacing.md,
     borderRadius: radius.md,

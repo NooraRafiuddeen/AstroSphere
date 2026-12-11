@@ -5,14 +5,17 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Provider } from 'react-redux';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { AstroSphereProvider } from '../store/AstroSphereProvider';
-import { useAstroSphereState } from '../store/astroSphereStore';
+import { restoreAuth } from '../store/authSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { store } from '../store';
 import { colors, fonts } from '../theme';
 
 function AppNavigator() {
-  const { auth } = useAstroSphereState();
+  const auth = useAppSelector((state) => state.auth);
 
   if (auth.status === 'restoring') {
     return (
@@ -45,6 +48,16 @@ function AppNavigator() {
   );
 }
 
+function AuthBootstrap() {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    void dispatch(restoreAuth());
+  }, [dispatch]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -74,7 +87,8 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AstroSphereProvider>
+      <Provider store={store}>
+        <AuthBootstrap />
         <SafeAreaView
           edges={['top', 'right', 'bottom', 'left']}
           style={{ flex: 1, backgroundColor: colors.background }}
@@ -84,7 +98,7 @@ export default function RootLayout() {
             <AppNavigator />
           </View>
         </SafeAreaView>
-      </AstroSphereProvider>
+      </Provider>
     </SafeAreaProvider>
   );
 }
