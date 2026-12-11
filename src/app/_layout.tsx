@@ -8,7 +8,32 @@ import { Stack } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AstroSphereProvider } from '../store/AstroSphereProvider';
+import { useAstroSphereState } from '../store/astroSphereStore';
 import { colors, fonts } from '../theme';
+
+function AppNavigator() {
+  const { isAuthenticated } = useAstroSphereState();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="article/[articleId]" />
+        <Stack.Screen name="journal/[articleId]" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -46,18 +71,7 @@ export default function RootLayout() {
         >
           <StatusBar style="light" />
           <View style={styles.appFrame}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="login" />
-              <Stack.Screen name="register" />
-              <Stack.Screen name="article/[articleId]" />
-              <Stack.Screen name="journal/[articleId]" />
-            </Stack>
+            <AppNavigator />
           </View>
         </SafeAreaView>
       </AstroSphereProvider>

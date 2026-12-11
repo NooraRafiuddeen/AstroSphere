@@ -19,3 +19,10 @@ export function journalRoute(articleId: string) {
     params: { articleId },
   };
 }
+
+export function parseArticleId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+
+  const articleId = value.trim();
+  return articleId.length > 0 ? articleId : null;
+}

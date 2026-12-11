@@ -3,25 +3,27 @@ import { ArticleDetailsScreen } from '../../features/articles/ArticleDetailsScre
 import { EmptyState } from '../../components/StateViews';
 import { Header } from '../../components/Header';
 import { Screen } from '../../components/Screen';
-import { journalRoute } from '../../navigation/routes';
+import { journalRoute, parseArticleId, routes } from '../../navigation/routes';
 import { mockArticles } from '../../services/mockArticles';
 import { useAstroSphereState } from '../../store/astroSphereStore';
 import { spacing } from '../../theme';
 
 export default function ArticleRoute() {
-  const { articleId } = useLocalSearchParams<{ articleId: string }>();
+  const { articleId: rawArticleId } =
+    useLocalSearchParams<'/article/[articleId]'>();
+  const articleId = parseArticleId(rawArticleId);
   const app = useAstroSphereState();
   const article = mockArticles.find((item) => item.id === articleId);
 
   if (!article) {
     return (
       <Screen contentStyle={{ paddingTop: spacing.xl }}>
-        <Header onBack={() => router.back()} title="Story" />
+        <Header onBack={() => router.replace(routes.home)} title="Story" />
         <EmptyState
-          actionLabel="Go back"
+          actionLabel="Go to Home"
           icon="alert-circle"
           message="This story is not available in the preview."
-          onAction={() => router.back()}
+          onAction={() => router.replace(routes.home)}
           title="Story not found"
         />
       </Screen>

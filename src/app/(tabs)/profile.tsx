@@ -14,7 +14,7 @@ export default function ProfileRoute() {
         app.setHomePreviewState(state);
         router.navigate(routes.home);
       }}
-      onSignOut={() => router.replace(routes.login)}
+      onSignOut={app.signOut}
       onToggleLightMode={() =>
         app.setLightModePreview((current) => !current)
       }

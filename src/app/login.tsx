@@ -11,7 +11,6 @@ export default function LoginRoute() {
       onCreateAccount={() => router.push(routes.register)}
       onLogin={(name, username) => {
         app.signIn(name, username);
-        router.replace(routes.home);
       }}
     />
   );
