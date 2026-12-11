@@ -17,6 +17,9 @@ export default function DiscoverRoute() {
   const dispatch = useAppDispatch();
   const auth = useAppSelector((state) => state.auth);
   const favouriteIds = useAppSelector((state) => state.content.favouriteIds);
+  const favouriteStorageError = useAppSelector(
+    (state) => state.content.favouriteStorageError,
+  );
   const isOffline = useNetworkStatus();
   const wasOffline = useRef(false);
   const {
@@ -68,6 +71,7 @@ export default function DiscoverRoute() {
     <DiscoverScreen
       articles={articles}
       errorMessage={error ? getSpaceflightErrorMessage(error) : null}
+      favouriteStorageError={favouriteStorageError}
       favouriteIds={favouriteIds}
       hasMore={hasNextPage ?? false}
       isLoading={isLoading}
@@ -82,9 +86,9 @@ export default function DiscoverRoute() {
       onRefresh={() => {
         void refetch();
       }}
-      onToggleFavourite={(articleId) =>
-        dispatch(toggleFavourite(articleId))
-      }
+      onToggleFavourite={(article) => {
+        void dispatch(toggleFavourite(article));
+      }}
       userName={auth.user.firstName}
     />
   );

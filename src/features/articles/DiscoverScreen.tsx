@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { ArticleCard } from '../../components/ArticleCard';
 import { Button } from '../../components/Button';
+import { PersistenceNotice } from '../../components/PersistenceNotice';
 import {
   EmptyState,
   ErrorState,
@@ -23,6 +24,7 @@ type DiscoverScreenProps = {
   userName: string;
   articles: Article[];
   favouriteIds: number[];
+  favouriteStorageError: string | null;
   isLoading: boolean;
   isRefreshing: boolean;
   errorMessage: string | null;
@@ -32,7 +34,7 @@ type DiscoverScreenProps = {
   onRefresh: () => void;
   onLoadMore: () => void;
   onOpenArticle: (articleId: number) => void;
-  onToggleFavourite: (articleId: number) => void;
+  onToggleFavourite: (article: Article) => void;
   onOpenProfile: () => void;
 };
 
@@ -40,6 +42,7 @@ export function DiscoverScreen({
   userName,
   articles,
   favouriteIds,
+  favouriteStorageError,
   isLoading,
   isRefreshing,
   errorMessage,
@@ -67,6 +70,7 @@ export function DiscoverScreen({
       onRefresh={onRefresh}
       refreshing={isRefreshing}
     >
+      <PersistenceNotice message={favouriteStorageError} />
       <View style={styles.topRow}>
         <View style={styles.greeting}>
           <Text style={styles.kicker}>GOOD EVENING</Text>
@@ -215,7 +219,7 @@ export function DiscoverScreen({
                     : 'Save featured article'
                 }
                 accessibilityRole="button"
-                onPress={() => onToggleFavourite(featuredArticle.id)}
+                onPress={() => onToggleFavourite(featuredArticle)}
                 style={styles.featuredHeart}
               >
                 <Feather
@@ -257,7 +261,7 @@ export function DiscoverScreen({
                   isFavourite={favouriteIds.includes(article.id)}
                   key={article.id}
                   onPress={() => onOpenArticle(article.id)}
-                  onToggleFavourite={() => onToggleFavourite(article.id)}
+                  onToggleFavourite={() => onToggleFavourite(article)}
                 />
               ))}
             </>

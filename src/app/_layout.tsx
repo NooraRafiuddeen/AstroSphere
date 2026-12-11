@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { hydrateFavourites } from '../store/contentSlice';
 import { restoreAuth } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { store } from '../store';
@@ -16,8 +17,17 @@ import { colors, fonts } from '../theme';
 
 function AppNavigator() {
   const auth = useAppSelector((state) => state.auth);
+  const content = useAppSelector((state) => state.content);
+  const favouritesReady =
+    auth.status === 'authenticated' &&
+    content.favouriteUserId === auth.user.id &&
+    (content.favouriteLoadStatus === 'ready' ||
+      content.favouriteLoadStatus === 'error');
 
-  if (auth.status === 'restoring') {
+  if (
+    auth.status === 'restoring' ||
+    (auth.status === 'authenticated' && !favouritesReady)
+  ) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.accent} size="large" />
@@ -58,6 +68,31 @@ function AuthBootstrap() {
   return null;
 }
 
+function FavouritesBootstrap() {
+  const dispatch = useAppDispatch();
+  const auth = useAppSelector((state) => state.auth);
+  const favouriteUserId = useAppSelector(
+    (state) => state.content.favouriteUserId,
+  );
+  const favouriteLoadStatus = useAppSelector(
+    (state) => state.content.favouriteLoadStatus,
+  );
+
+  useEffect(() => {
+    if (auth.status !== 'authenticated') return;
+    if (
+      favouriteUserId === auth.user.id &&
+      favouriteLoadStatus !== 'idle'
+    ) {
+      return;
+    }
+
+    void dispatch(hydrateFavourites(auth.user.id));
+  }, [auth, dispatch, favouriteLoadStatus, favouriteUserId]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -89,6 +124,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <Provider store={store}>
         <AuthBootstrap />
+        <FavouritesBootstrap />
         <SafeAreaView
           edges={['top', 'right', 'bottom', 'left']}
           style={{ flex: 1, backgroundColor: colors.background }}
