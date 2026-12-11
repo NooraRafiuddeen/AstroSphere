@@ -1,0 +1,99 @@
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { Stack } from 'expo-router';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AstroSphereProvider } from '../store/AstroSphereProvider';
+import { colors, fonts } from '../theme';
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  if (fontError) {
+    return (
+      <View style={styles.fontError}>
+        <Text style={styles.fontErrorTitle}>
+          AstroSphere could not load its typeface.
+        </Text>
+        <Text style={styles.fontErrorText}>{fontError.message}</Text>
+      </View>
+    );
+  }
+
+  if (!fontsLoaded) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.accent} size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaProvider>
+      <AstroSphereProvider>
+        <SafeAreaView
+          edges={['top', 'right', 'bottom', 'left']}
+          style={{ flex: 1, backgroundColor: colors.background }}
+        >
+          <StatusBar style="light" />
+          <View style={styles.appFrame}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="login" />
+              <Stack.Screen name="register" />
+              <Stack.Screen name="article/[articleId]" />
+              <Stack.Screen name="journal/[articleId]" />
+            </Stack>
+          </View>
+        </SafeAreaView>
+      </AstroSphereProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  appFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    backgroundColor: colors.background,
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+  fontError: {
+    flex: 1,
+    padding: 28,
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: colors.background,
+  },
+  fontErrorTitle: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 17,
+  },
+  fontErrorText: {
+    color: colors.danger,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+  },
+});
