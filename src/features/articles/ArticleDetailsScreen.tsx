@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { Header } from '../../components/Header';
+import { JournalPhoto } from '../../components/JournalPhoto';
 import { PersistenceNotice } from '../../components/PersistenceNotice';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
@@ -123,10 +124,10 @@ export function ArticleDetailsScreen({
               <Text style={styles.noteEmpty}>No personal note yet.</Text>
             )}
             {journalEntry?.photoUrl ? (
-              <Image
+              <JournalPhoto
                 accessibilityLabel="Your saved journal photo"
+                photoUrl={journalEntry.photoUrl}
                 resizeMode="cover"
-                source={{ uri: journalEntry.photoUrl }}
                 style={styles.journalPhoto}
               />
             ) : null}

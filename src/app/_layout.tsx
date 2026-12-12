@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { hydrateFavourites } from '../store/contentSlice';
+import { hydrateFavourites, hydrateJournalEntries } from '../store/contentSlice';
 import { restoreAuth } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { store } from '../store';
@@ -23,10 +23,16 @@ function AppNavigator() {
     content.favouriteUserId === auth.user.id &&
     (content.favouriteLoadStatus === 'ready' ||
       content.favouriteLoadStatus === 'error');
+  const journalReady =
+    auth.status === 'authenticated' &&
+    content.journalUserId === auth.user.id &&
+    (content.journalLoadStatus === 'ready' ||
+    content.journalLoadStatus === 'error');
 
   if (
     auth.status === 'restoring' ||
-    (auth.status === 'authenticated' && !favouritesReady)
+    (auth.status === 'authenticated' &&
+    (!favouritesReady || !journalReady))
   ) {
     return (
       <View style={styles.loading}>
@@ -93,6 +99,31 @@ function FavouritesBootstrap() {
   return null;
 }
 
+function JournalBootstrap() {
+  const dispatch = useAppDispatch();
+  const auth = useAppSelector((state) => state.auth);
+  const journalUserId = useAppSelector(
+    (state) => state.content.journalUserId,
+  );
+  const journalLoadStatus = useAppSelector(
+    (state) => state.content.journalLoadStatus,
+  );
+
+  useEffect(() => {
+    if (auth.status !== 'authenticated') return;
+    if (
+      journalUserId === auth.user.id &&
+      journalLoadStatus !== 'idle'
+    ) {
+      return;
+    }
+
+    void dispatch(hydrateJournalEntries(auth.user.id));
+  }, [auth, dispatch, journalLoadStatus, journalUserId]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -125,6 +156,7 @@ export default function RootLayout() {
       <Provider store={store}>
         <AuthBootstrap />
         <FavouritesBootstrap />
+        <JournalBootstrap />
         <SafeAreaView
           edges={['top', 'right', 'bottom', 'left']}
           style={{ flex: 1, backgroundColor: colors.background }}

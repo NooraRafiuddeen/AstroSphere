@@ -4,19 +4,45 @@ import {
   favouriteStorage,
   getFavouriteStorageErrorMessage,
 } from '../storage/favouriteStorage';
+import {
+  getJournalStorageErrorMessage,
+  journalStorage,
+} from '../storage/journalStorage';
+import { journalPhotoStorage } from '../storage/journalPhotoStorage';
 import type { RootState } from './index';
 import { signOut } from './authSlice';
 
-type FavouriteLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type ContentState = {
   favouriteIds: number[];
   favouriteArticles: Record<number, Article>;
   favouriteUserId: number | null;
-  favouriteLoadStatus: FavouriteLoadStatus;
+  favouriteLoadStatus: LoadStatus;
   favouriteStorageError: string | null;
+  journalUserId: number | null;
+  journalLoadStatus: LoadStatus;
+  journalStorageError: string | null;
   journalEntries: Record<number, JournalEntry>;
   lightModePreview: boolean;
+};
+
+type JournalMutationResult = {
+  userId: number;
+  articleId: number;
+  entry: JournalEntry | null;
+  cleanupWarning: string | null;
+};
+
+type JournalSaveArgs = {
+  userId: number;
+  articleId: number;
+  entry: JournalEntry;
+};
+
+type JournalDeleteArgs = {
+  userId: number;
+  articleId: number;
 };
 
 const initialState: ContentState = {
@@ -25,6 +51,9 @@ const initialState: ContentState = {
   favouriteUserId: null,
   favouriteLoadStatus: 'idle',
   favouriteStorageError: null,
+  journalUserId: null,
+  journalLoadStatus: 'idle',
+  journalStorageError: null,
   journalEntries: {},
   lightModePreview: false,
 };
@@ -46,6 +75,171 @@ export const hydrateFavourites = createAsyncThunk<
   }
 });
 
+export const hydrateJournalEntries = createAsyncThunk<
+  { userId: number; entries: Record<number, JournalEntry> },
+  number,
+  { rejectValue: string }
+>('content/hydrateJournalEntries', async (userId, { rejectWithValue }) => {
+  try {
+    return {
+      userId,
+      entries: await journalStorage.get(userId),
+    };
+  } catch (error) {
+    return rejectWithValue(
+      `Your journal could not be restored. ${getJournalStorageErrorMessage(error)}`,
+    );
+  }
+});
+
+async function removePhotoIfUnreferenced(photoUrl: string): Promise<void> {
+  if (!(await journalStorage.isPhotoReferenced(photoUrl))) {
+    await journalPhotoStorage.deletePersistentPhoto(photoUrl);
+  }
+}
+
+function getJournalMutationError(
+  state: RootState,
+  userId: number,
+  articleId: number,
+): string | null {
+  const { auth, content } = state;
+  if (auth.status !== 'authenticated' || auth.user.id !== userId) {
+    return 'Sign in again before changing your personal journal.';
+  }
+  if (
+    content.favouriteUserId !== userId ||
+    content.favouriteLoadStatus !== 'ready' ||
+    !content.favouriteIds.includes(articleId)
+  ) {
+    return 'Personal journal entries are only available for your saved favourite stories.';
+  }
+  if (
+    content.journalUserId !== userId ||
+    content.journalLoadStatus !== 'ready'
+  ) {
+    return (
+      content.journalStorageError ??
+      'Your journal is not ready yet. Please try again shortly.'
+    );
+  }
+  return null;
+}
+
+export const saveJournalEntry = createAsyncThunk<
+  JournalMutationResult,
+  JournalSaveArgs,
+  { state: RootState; rejectValue: string }
+>(
+  'content/saveJournalEntry',
+  async ({ userId, articleId, entry }, { getState, rejectWithValue }) => {
+    const mutationError = getJournalMutationError(getState(), userId, articleId);
+    if (mutationError) return rejectWithValue(mutationError);
+
+    const note = entry.note.trim();
+    if (note.length > 500) {
+      return rejectWithValue('Personal notes must be 500 characters or fewer.');
+    }
+
+    let photoUrl = entry.photoUrl;
+    let newlyCopiedPhoto: string | null = null;
+    if (photoUrl && !journalPhotoStorage.isPersistentPhotoUri(photoUrl)) {
+      try {
+        newlyCopiedPhoto = await journalPhotoStorage.copyToPersistentStorage(
+          photoUrl,
+          userId,
+          articleId,
+        );
+        photoUrl = newlyCopiedPhoto;
+      } catch (error) {
+        return rejectWithValue(
+          `The photo could not be saved. ${getJournalStorageErrorMessage(error)}`,
+        );
+      }
+    }
+
+    const normalizedEntry: JournalEntry = { note, photoUrl };
+    let previousEntry: JournalEntry | undefined;
+    try {
+      if (note || photoUrl) {
+        previousEntry = await journalStorage.upsert(
+          userId,
+          articleId,
+          normalizedEntry,
+        );
+      } else {
+        previousEntry = await journalStorage.delete(userId, articleId);
+      }
+    } catch (error) {
+      if (newlyCopiedPhoto) {
+        try {
+          await removePhotoIfUnreferenced(newlyCopiedPhoto);
+        } catch (cleanupError) {
+          return rejectWithValue(
+            `Your journal could not be saved. ${getJournalStorageErrorMessage(error)} The new photo could not be cleaned up: ${getJournalStorageErrorMessage(cleanupError)}`,
+          );
+        }
+      }
+      return rejectWithValue(
+        `Your journal could not be saved. ${getJournalStorageErrorMessage(error)}`,
+      );
+    }
+
+    let cleanupWarning: string | null = null;
+    if (previousEntry?.photoUrl && previousEntry.photoUrl !== photoUrl) {
+      try {
+        await removePhotoIfUnreferenced(previousEntry.photoUrl);
+      } catch (error) {
+        cleanupWarning = `Your journal was saved, but its previous photo could not be removed. ${getJournalStorageErrorMessage(error)}`;
+      }
+    }
+
+    return {
+      userId,
+      articleId,
+      entry: note || photoUrl ? normalizedEntry : null,
+      cleanupWarning,
+    };
+  },
+);
+
+export const deleteJournalEntry = createAsyncThunk<
+  JournalMutationResult,
+  JournalDeleteArgs,
+  { state: RootState; rejectValue: string }
+>(
+  'content/deleteJournalEntry',
+  async ({ userId, articleId }, { getState, rejectWithValue }) => {
+    const mutationError = getJournalMutationError(getState(), userId, articleId);
+    if (mutationError) return rejectWithValue(mutationError);
+
+    let previousEntry: JournalEntry | undefined;
+    try {
+      previousEntry = await journalStorage.delete(userId, articleId);
+    } catch (error) {
+      return rejectWithValue(
+        `Your journal entry could not be deleted. ${getJournalStorageErrorMessage(error)}`,
+      );
+    }
+
+    let cleanupWarning: string | null = null;
+    if (previousEntry?.photoUrl) {
+      try {
+        await removePhotoIfUnreferenced(previousEntry.photoUrl);
+      } catch (error) {
+        cleanupWarning = `Your journal entry was deleted, but its photo could not be removed. ${getJournalStorageErrorMessage(error)}`;
+      }
+    }
+
+    return {
+      userId,
+      articleId,
+      entry: null,
+      cleanupWarning,
+    };
+  },
+);
+
 const contentSlice = createSlice({
   name: 'content',
   initialState,
@@ -66,14 +260,8 @@ const contentSlice = createSlice({
     setFavouriteStorageError(state, action: PayloadAction<string | null>) {
       state.favouriteStorageError = action.payload;
     },
-    saveJournalEntry(
-      state,
-      action: PayloadAction<{ articleId: number; entry: JournalEntry }>,
-    ) {
-      state.journalEntries[action.payload.articleId] = action.payload.entry;
-    },
-    deleteJournalEntry(state, action: PayloadAction<number>) {
-      delete state.journalEntries[action.payload];
+    setJournalStorageError(state, action: PayloadAction<string | null>) {
+      state.journalStorageError = action.payload;
     },
     setLightModePreview(state, action: PayloadAction<boolean>) {
       state.lightModePreview = action.payload;
@@ -87,7 +275,6 @@ const contentSlice = createSlice({
         state.favouriteUserId = action.meta.arg;
         state.favouriteLoadStatus = 'loading';
         state.favouriteStorageError = null;
-        state.journalEntries = {};
       })
       .addCase(hydrateFavourites.fulfilled, (state, action) => {
         if (state.favouriteUserId !== action.payload.userId) return;
@@ -106,6 +293,70 @@ const contentSlice = createSlice({
         state.favouriteStorageError =
           action.payload ??
           'Saved favourites could not be restored. Please try again.';
+      })
+      .addCase(hydrateJournalEntries.pending, (state, action) => {
+        state.journalUserId = action.meta.arg;
+        state.journalLoadStatus = 'loading';
+        state.journalStorageError = null;
+        state.journalEntries = {};
+      })
+      .addCase(hydrateJournalEntries.fulfilled, (state, action) => {
+        if (state.journalUserId !== action.payload.userId) return;
+        state.journalEntries = action.payload.entries;
+        state.journalLoadStatus = 'ready';
+        state.journalStorageError = null;
+      })
+      .addCase(hydrateJournalEntries.rejected, (state, action) => {
+        if (state.journalUserId !== action.meta.arg) return;
+        state.journalLoadStatus = 'error';
+        state.journalStorageError =
+          action.payload ??
+          'Your journal could not be restored. Please try again.';
+      })
+      .addCase(saveJournalEntry.pending, (state, action) => {
+        if (state.journalUserId === action.meta.arg.userId) {
+          state.journalStorageError = null;
+        }
+      })
+      .addCase(saveJournalEntry.fulfilled, (state, action) => {
+        if (state.journalUserId !== action.payload.userId) return;
+        if (action.payload.entry) {
+          state.journalEntries[action.payload.articleId] = action.payload.entry;
+        } else {
+          delete state.journalEntries[action.payload.articleId];
+        }
+        state.journalStorageError = action.payload.cleanupWarning;
+      })
+      .addCase(saveJournalEntry.rejected, (state, action) => {
+        if (
+          state.journalUserId !== action.meta.arg.userId ||
+          state.journalLoadStatus !== 'ready'
+        ) {
+          return;
+        }
+        state.journalStorageError =
+          action.payload ?? 'Your journal could not be saved. Please try again.';
+      })
+      .addCase(deleteJournalEntry.pending, (state, action) => {
+        if (state.journalUserId === action.meta.arg.userId) {
+          state.journalStorageError = null;
+        }
+      })
+      .addCase(deleteJournalEntry.fulfilled, (state, action) => {
+        if (state.journalUserId !== action.payload.userId) return;
+        delete state.journalEntries[action.payload.articleId];
+        state.journalStorageError = action.payload.cleanupWarning;
+      })
+      .addCase(deleteJournalEntry.rejected, (state, action) => {
+        if (
+          state.journalUserId !== action.meta.arg.userId ||
+          state.journalLoadStatus !== 'ready'
+        ) {
+          return;
+        }
+        state.journalStorageError =
+          action.payload ??
+          'Your journal entry could not be deleted. Please try again.';
       })
       .addCase(signOut.pending, () => initialState);
   },
@@ -157,9 +408,8 @@ export const toggleFavourite = createAsyncThunk<
 );
 
 export const {
-  deleteJournalEntry,
-  saveJournalEntry,
   setFavouriteStorageError,
+  setJournalStorageError,
   setLightModePreview,
 } = contentSlice.actions;
 

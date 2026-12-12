@@ -26,6 +26,9 @@ export default function JournalRoute() {
   const auth = useAppSelector((state) => state.auth);
   const favouriteIds = useAppSelector((state) => state.content.favouriteIds);
   const journalEntries = useAppSelector((state) => state.content.journalEntries);
+  const persistenceError = useAppSelector(
+    (state) => state.content.journalStorageError,
+  );
   const isFavourite =
     articleId !== null && favouriteIds.includes(articleId);
   const isOffline = useNetworkStatus();
@@ -123,10 +126,19 @@ export default function JournalRoute() {
       <JournalScreen
         article={article}
         initialEntry={journalEntries[article.id]}
+        persistenceError={persistenceError}
         onBack={() => router.back()}
         onDelete={() => setConfirmDelete(true)}
         onSave={(entry) =>
-          dispatch(saveJournalEntry({ articleId: article.id, entry }))
+          dispatch(
+            saveJournalEntry({
+              userId: auth.user.id,
+              articleId: article.id,
+              entry,
+            }),
+          )
+            .unwrap()
+            .then(() => undefined)
         }
       />
       <ConfirmationDialog
@@ -134,9 +146,20 @@ export default function JournalRoute() {
         message="This removes your personal note and attached photo from this story."
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
-          dispatch(deleteJournalEntry(article.id));
-          setConfirmDelete(false);
-          router.back();
+          void dispatch(
+            deleteJournalEntry({
+              userId: auth.user.id,
+              articleId: article.id,
+            }),
+          )
+            .unwrap()
+            .then(() => {
+              setConfirmDelete(false);
+              router.back();
+            })
+            .catch(() => {
+              setConfirmDelete(false);
+            });
         }}
         title="Delete journal entry?"
         visible={confirmDelete}

@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import {
-  Image,
+  Linking,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +12,8 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { Header } from '../../components/Header';
+import { JournalPhoto } from '../../components/JournalPhoto';
+import { PersistenceNotice } from '../../components/PersistenceNotice';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
 import { colors, fonts, radius, spacing } from '../../theme';
@@ -17,14 +21,16 @@ import { colors, fonts, radius, spacing } from '../../theme';
 type JournalScreenProps = {
   article: Article;
   initialEntry?: JournalEntry;
+  persistenceError: string | null;
   onBack: () => void;
-  onSave: (entry: JournalEntry) => void;
+  onSave: (entry: JournalEntry) => Promise<void>;
   onDelete: () => void;
 };
 
 export function JournalScreen({
   article,
   initialEntry,
+  persistenceError,
   onBack,
   onSave,
   onDelete,
@@ -34,22 +40,105 @@ export function JournalScreen({
     initialEntry?.photoUrl ?? null,
   );
   const [permissionMessage, setPermissionMessage] = useState('');
+  const [showSettingsButton, setShowSettingsButton] = useState(false);
+  const [isSelectingPhoto, setIsSelectingPhoto] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [actionError, setActionError] = useState('');
 
-  function showPhotoPermission(kind: 'camera' | 'gallery') {
-    const source = kind === 'camera' ? 'Camera' : 'Gallery';
-    setPermissionMessage(
-      `${source} access isn't available in this preview. In the complete app, allow ${source.toLowerCase()} access in your device settings to attach a personal photo.`,
-    );
+  async function selectPhoto(kind: 'camera' | 'gallery') {
+    if (isSelectingPhoto) return;
+    setPermissionMessage('');
+    setActionError('');
+    setShowSettingsButton(false);
+    if (Platform.OS !== 'web') setIsSelectingPhoto(true);
+
+    try {
+      let result: ImagePicker.ImagePickerResult;
+      if (Platform.OS === 'web') {
+        result =
+          kind === 'camera'
+            ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
+            : await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+              });
+      } else {
+        const permission =
+          kind === 'camera'
+            ? await ImagePicker.requestCameraPermissionsAsync()
+            : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+        if (!permission.granted) {
+          const source = kind === 'camera' ? 'camera' : 'photo library';
+          setPermissionMessage(
+            permission.canAskAgain
+              ? `Allow AstroSphere to access your ${source} to attach a journal photo.`
+              : `AstroSphere does not have access to your ${source}. Enable access in your device settings to attach a photo.`,
+          );
+          setShowSettingsButton(!permission.canAskAgain);
+          return;
+        }
+
+        result =
+          kind === 'camera'
+            ? await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images'],
+                quality: 0.85,
+              })
+            : await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                quality: 0.85,
+              });
+      }
+
+      if (!result.canceled && result.assets[0]) {
+        setPhotoUrl(result.assets[0].uri);
+      }
+    } catch {
+      setPermissionMessage(
+        Platform.OS === 'web'
+          ? kind === 'camera'
+            ? 'The browser could not access the camera. Check the browser site permissions or use Choose from gallery; camera support varies by browser.'
+            : 'The browser could not open the photo picker. Check your browser site permissions and try again.'
+          : 'The photo picker could not be opened. Check your device permissions and try again.',
+      );
+    } finally {
+      if (Platform.OS !== 'web') setIsSelectingPhoto(false);
+    }
   }
 
-  function handleSave() {
-    onSave({ note: note.trim(), photoUrl });
-    onBack();
+  async function openSettings() {
+    try {
+      await Linking.openSettings();
+    } catch {
+      setPermissionMessage(
+        'Open AstroSphere in your device settings and enable camera or photo-library access.',
+      );
+    }
+  }
+
+  async function handleSave() {
+    setIsSaving(true);
+    setActionError('');
+    try {
+      await onSave({ note: note.trim(), photoUrl });
+      onBack();
+    } catch (error) {
+      setActionError(
+        typeof error === 'string'
+          ? error
+          : error instanceof Error
+            ? error.message
+            : 'Your journal could not be saved. Please try again.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
     <Screen contentStyle={styles.content}>
       <Header onBack={onBack} title="Personal journal" />
+      <PersistenceNotice message={persistenceError} />
       <View style={styles.articleCard}>
         <View style={styles.articleIcon}>
           <Feather color={colors.accent} name="bookmark" size={17} />
@@ -93,8 +182,12 @@ export function JournalScreen({
         <View style={styles.action}>
           <Button
             compact
+            disabled={isSelectingPhoto}
             icon="camera"
-            onPress={() => showPhotoPermission('camera')}
+            loading={isSelectingPhoto}
+            onPress={() => {
+              void selectPhoto('camera');
+            }}
             title="Take photo"
             variant="secondary"
           />
@@ -102,8 +195,12 @@ export function JournalScreen({
         <View style={styles.action}>
           <Button
             compact
+            disabled={isSelectingPhoto}
             icon="image"
-            onPress={() => showPhotoPermission('gallery')}
+            loading={isSelectingPhoto}
+            onPress={() => {
+              void selectPhoto('gallery');
+            }}
             title="Choose from gallery"
             variant="secondary"
           />
@@ -113,15 +210,26 @@ export function JournalScreen({
         <View accessibilityRole="alert" style={styles.permissionBanner}>
           <Feather color={colors.accent} name="info" size={17} />
           <Text style={styles.permissionText}>{permissionMessage}</Text>
+          {showSettingsButton ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                void openSettings();
+              }}
+              style={styles.settingsButton}
+            >
+              <Text style={styles.settingsButtonText}>Open settings</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
       {photoUrl ? (
         <View style={styles.photoCard}>
-          <Image
+          <JournalPhoto
             accessibilityLabel="Attached journal photo"
+            photoUrl={photoUrl}
             resizeMode="cover"
-            source={{ uri: photoUrl }}
             style={styles.photo}
           />
           <View style={styles.photoOverlay}>
@@ -129,28 +237,53 @@ export function JournalScreen({
               <Feather color={colors.white} name="image" size={13} />
               <Text style={styles.sampleText}>ATTACHED PHOTO</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setPhotoUrl(null);
-                setPermissionMessage('');
-              }}
-              style={styles.photoButton}
-            >
-              <Feather color={colors.white} name="trash-2" size={14} />
-              <Text style={styles.photoButtonText}>Remove</Text>
-            </Pressable>
+            <View style={styles.photoButtons}>
+              <Pressable
+                accessibilityLabel="Replace photo"
+                accessibilityRole="button"
+                disabled={isSelectingPhoto}
+                onPress={() => {
+                  void selectPhoto('gallery');
+                }}
+                style={styles.photoButton}
+              >
+                <Feather color={colors.white} name="refresh-cw" size={14} />
+                <Text style={styles.photoButtonText}>Replace</Text>
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Remove photo"
+                accessibilityRole="button"
+                onPress={() => {
+                  setPhotoUrl(null);
+                  setPermissionMessage('');
+                }}
+                style={styles.photoButton}
+              >
+                <Feather color={colors.white} name="trash-2" size={14} />
+                <Text style={styles.photoButtonText}>Remove</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       ) : (
         <View style={styles.noPhoto}>
           <Feather color={colors.secondaryText} name="image" size={22} />
           <Text style={styles.noPhotoText}>No photo attached yet</Text>
-          <Text style={styles.noPhotoHint}>Photo attachments are preview-only in this phase.</Text>
+          <Text style={styles.noPhotoHint}>
+            Photos are saved with this journal entry on this device.
+          </Text>
         </View>
       )}
 
-      <Button icon="save" onPress={handleSave} title="Save changes" />
+      <PersistenceNotice message={actionError} />
+      <Button
+        icon="save"
+        loading={isSaving}
+        onPress={() => {
+          void handleSave();
+        }}
+        title="Save changes"
+      />
       <Pressable
         accessibilityRole="button"
         onPress={onDelete}
@@ -229,6 +362,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(56, 189, 248, 0.22)',
   },
   permissionText: { flex: 1, color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 12, lineHeight: 18 },
+  settingsButton: { minHeight: 44, justifyContent: 'center' },
+  settingsButtonText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 12 },
   photoCard: { height: 210, position: 'relative', overflow: 'hidden', borderRadius: radius.md },
   photo: { width: '100%', height: '100%' },
   photoOverlay: {
