@@ -10,7 +10,8 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
 import { getAuthErrorMessage } from '../../services/authApi';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 import type { AuthFeedback } from '../../types/auth';
 import { validateLogin } from '../../utils/validation';
 
@@ -27,6 +28,7 @@ export function LoginScreen({
   onClearFeedback,
   feedback,
 }: LoginScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -159,7 +161,8 @@ export function LoginScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.xxl },
   logoWrap: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xl },
   logo: {
@@ -242,4 +245,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-});
+  });
+}

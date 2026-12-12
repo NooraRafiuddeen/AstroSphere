@@ -1,4 +1,22 @@
-export const colors = {
+export type ThemeColors = {
+  background: string;
+  surface: string;
+  card: string;
+  cardRaised: string;
+  primary: string;
+  primaryPressed: string;
+  accent: string;
+  text: string;
+  secondaryText: string;
+  mutedText: string;
+  border: string;
+  success: string;
+  danger: string;
+  white: string;
+  overlay: string;
+};
+
+const darkColors: ThemeColors = {
   background: '#0B1120',
   surface: '#111A2D',
   card: '#172238',
@@ -14,7 +32,29 @@ export const colors = {
   danger: '#FB7185',
   white: '#FFFFFF',
   overlay: 'rgba(2, 6, 23, 0.78)',
-} as const;
+};
+
+const lightColors: ThemeColors = {
+  background: '#F3F6FC',
+  surface: '#FFFFFF',
+  card: '#FFFFFF',
+  cardRaised: '#E8EDF7',
+  primary: '#6D28D9',
+  primaryPressed: '#5B21B6',
+  accent: '#0369A1',
+  text: '#111827',
+  secondaryText: '#475569',
+  mutedText: '#64748B',
+  border: '#CBD5E1',
+  success: '#047857',
+  danger: '#BE123C',
+  white: '#FFFFFF',
+  overlay: 'rgba(15, 23, 42, 0.58)',
+};
+
+export const colors = darkColors;
+export const lightThemeColors = lightColors;
+export const darkThemeColors = darkColors;
 
 export const spacing = {
   xxs: 4,

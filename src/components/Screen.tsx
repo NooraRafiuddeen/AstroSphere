@@ -7,7 +7,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { ReactNode } from 'react';
-import { colors, spacing } from '../theme';
+import { spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type ScreenProps = {
   children: ReactNode;
@@ -24,6 +25,8 @@ export function Screen({
   refreshing = false,
   onRefresh,
 }: ScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   if (!scrollable) {
     return <View style={[styles.scroll, styles.content, contentStyle]}>{children}</View>;
   }
@@ -51,7 +54,8 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: {
     width: '100%',
@@ -63,4 +67,5 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     backgroundColor: colors.background,
   },
-});
+  });
+}

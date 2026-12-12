@@ -9,6 +9,11 @@ import {
   journalStorage,
 } from '../storage/journalStorage';
 import { journalPhotoStorage } from '../storage/journalPhotoStorage';
+import {
+  appearanceStorage,
+  getAppearanceStorageErrorMessage,
+} from '../storage/appearanceStorage';
+import type { AppearanceMode } from '../storage/appearanceStorage';
 import type { RootState } from './index';
 import { signOut } from './authSlice';
 
@@ -24,7 +29,9 @@ type ContentState = {
   journalLoadStatus: LoadStatus;
   journalStorageError: string | null;
   journalEntries: Record<number, JournalEntry>;
-  lightModePreview: boolean;
+  isLightMode: boolean;
+  appearanceLoadStatus: LoadStatus;
+  appearanceError: string | null;
 };
 
 type JournalMutationResult = {
@@ -55,8 +62,39 @@ const initialState: ContentState = {
   journalLoadStatus: 'idle',
   journalStorageError: null,
   journalEntries: {},
-  lightModePreview: false,
+  isLightMode: false,
+  appearanceLoadStatus: 'idle',
+  appearanceError: null,
 };
+
+export const hydrateAppearance = createAsyncThunk<
+  AppearanceMode,
+  void,
+  { rejectValue: string }
+>('content/hydrateAppearance', async (_, { rejectWithValue }) => {
+  try {
+    return await appearanceStorage.get();
+  } catch (error) {
+    return rejectWithValue(
+      `The saved appearance could not be restored. ${getAppearanceStorageErrorMessage(error)}`,
+    );
+  }
+});
+
+export const setAppearance = createAsyncThunk<
+  AppearanceMode,
+  AppearanceMode,
+  { rejectValue: string }
+>('content/setAppearance', async (mode, { rejectWithValue }) => {
+  try {
+    await appearanceStorage.set(mode);
+    return mode;
+  } catch (error) {
+    return rejectWithValue(
+      `The appearance changed for this session, but could not be saved. ${getAppearanceStorageErrorMessage(error)}`,
+    );
+  }
+});
 
 export const hydrateFavourites = createAsyncThunk<
   { userId: number; articles: Article[] },
@@ -263,9 +301,6 @@ const contentSlice = createSlice({
     setJournalStorageError(state, action: PayloadAction<string | null>) {
       state.journalStorageError = action.payload;
     },
-    setLightModePreview(state, action: PayloadAction<boolean>) {
-      state.lightModePreview = action.payload;
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -313,6 +348,34 @@ const contentSlice = createSlice({
           action.payload ??
           'Your journal could not be restored. Please try again.';
       })
+      .addCase(hydrateAppearance.pending, (state) => {
+        state.appearanceLoadStatus = 'loading';
+        state.appearanceError = null;
+      })
+      .addCase(hydrateAppearance.fulfilled, (state, action) => {
+        state.isLightMode = action.payload === 'light';
+        state.appearanceLoadStatus = 'ready';
+        state.appearanceError = null;
+      })
+      .addCase(hydrateAppearance.rejected, (state, action) => {
+        state.appearanceLoadStatus = 'error';
+        state.appearanceError =
+          action.payload ??
+          'The saved appearance could not be restored. Please try again.';
+      })
+      .addCase(setAppearance.pending, (state, action) => {
+        state.isLightMode = action.meta.arg === 'light';
+        state.appearanceError = null;
+      })
+      .addCase(setAppearance.fulfilled, (state, action) => {
+        state.isLightMode = action.payload === 'light';
+        state.appearanceError = null;
+      })
+      .addCase(setAppearance.rejected, (state, action) => {
+        state.appearanceError =
+          action.payload ??
+          'The appearance changed for this session, but could not be saved.';
+      })
       .addCase(saveJournalEntry.pending, (state, action) => {
         if (state.journalUserId === action.meta.arg.userId) {
           state.journalStorageError = null;
@@ -358,7 +421,12 @@ const contentSlice = createSlice({
           action.payload ??
           'Your journal entry could not be deleted. Please try again.';
       })
-      .addCase(signOut.pending, () => initialState);
+      .addCase(signOut.pending, (state) => ({
+        ...initialState,
+        isLightMode: state.isLightMode,
+        appearanceLoadStatus: state.appearanceLoadStatus,
+        appearanceError: state.appearanceError,
+      }));
   },
 });
 
@@ -410,7 +478,6 @@ export const toggleFavourite = createAsyncThunk<
 export const {
   setFavouriteStorageError,
   setJournalStorageError,
-  setLightModePreview,
 } = contentSlice.actions;
 
 export default contentSlice.reducer;

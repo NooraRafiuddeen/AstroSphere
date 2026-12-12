@@ -9,14 +9,16 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 
 type ProfileScreenProps = {
   firstName: string;
   lastName: string;
   username: string;
   imageUrl?: string;
-  lightModePreview: boolean;
+  isLightMode: boolean;
+  persistenceError: string | null;
   onToggleLightMode: () => void;
   onSignOut: () => void;
 };
@@ -26,10 +28,12 @@ export function ProfileScreen({
   lastName,
   username,
   imageUrl,
-  lightModePreview,
+  isLightMode,
+  persistenceError,
   onToggleLightMode,
   onSignOut,
 }: ProfileScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const name = [firstName, lastName].filter(Boolean).join(' ');
   const initials = `${firstName.slice(0, 1)}${lastName.slice(0, 1)}`.toUpperCase();
@@ -69,18 +73,18 @@ export function ProfileScreen({
       </View>
       <View style={styles.settingCard}>
         <View style={styles.settingIcon}>
-          <Feather color={colors.accent} name={lightModePreview ? 'sun' : 'moon'} size={18} />
+          <Feather color={colors.accent} name={isLightMode ? 'sun' : 'moon'} size={18} />
         </View>
         <View style={styles.settingCopy}>
           <Text style={styles.settingTitle}>Light appearance</Text>
-          <Text style={styles.settingHint}>Preview preference · appearance control only</Text>
+          <Text style={styles.settingHint}>Use a lighter look across AstroSphere.</Text>
         </View>
         <Switch
-          accessibilityLabel="Toggle light appearance preview preference"
+          accessibilityLabel="Toggle light appearance"
           onValueChange={onToggleLightMode}
           hitSlop={12}
           trackColor={{ false: colors.border, true: colors.primary }}
-          value={lightModePreview}
+          value={isLightMode}
           thumbColor={colors.text}
         />
       </View>
@@ -88,15 +92,21 @@ export function ProfileScreen({
       <View style={styles.phaseNote}>
         <Feather color={colors.secondaryText} name="info" size={15} />
         <Text style={styles.phaseText}>
-          Your profile is loaded from DummyJSON. Mobile sign-in is stored securely; web sessions reset on refresh. Preferences and journal changes are temporary.
+          Your profile is loaded from DummyJSON. Mobile sign-in is stored securely; web sessions reset on refresh. Appearance and journal changes are saved on this device.
         </Text>
       </View>
+      {persistenceError ? (
+        <Text accessibilityRole="alert" style={styles.persistenceError}>
+          {persistenceError}
+        </Text>
+      ) : null}
       <Button icon="log-out" onPress={onSignOut} title="Log out" variant="danger" />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { paddingTop: spacing.xl },
   top: { gap: spacing.xs },
   pageTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 25 },
@@ -187,4 +197,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   phaseText: { flex: 1, color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 11, lineHeight: 17 },
-});
+  persistenceError: { color: colors.danger, fontFamily: fonts.regular, fontSize: 12, lineHeight: 18 },
+  });
+}

@@ -6,7 +6,8 @@ import { Header } from '../../components/Header';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
 import { getAuthErrorMessage } from '../../services/authApi';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 import { validateRegistration } from '../../utils/validation';
 
 type RegistrationScreenProps = {
@@ -19,6 +20,7 @@ type RegistrationScreenProps = {
 };
 
 export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -147,7 +149,8 @@ export function RegistrationScreen({ onBack, onRegister }: RegistrationScreenPro
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.xl },
   intro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   iconCircle: {
@@ -201,4 +204,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-});
+  });
+}

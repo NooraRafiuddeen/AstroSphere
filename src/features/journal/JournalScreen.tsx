@@ -16,7 +16,8 @@ import { JournalPhoto } from '../../components/JournalPhoto';
 import { PersistenceNotice } from '../../components/PersistenceNotice';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 
 type JournalScreenProps = {
   article: Article;
@@ -35,6 +36,7 @@ export function JournalScreen({
   onSave,
   onDelete,
 }: JournalScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [note, setNote] = useState(initialEntry?.note ?? '');
   const [photoUrl, setPhotoUrl] = useState<string | null>(
     initialEntry?.photoUrl ?? null,
@@ -296,7 +298,8 @@ export function JournalScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { gap: spacing.md },
   articleCard: {
     padding: spacing.md,
@@ -417,4 +420,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   deleteText: { color: colors.danger, fontFamily: fonts.medium, fontSize: 13 },
-});
+  });
+}

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing } from '../theme';
+import { fonts, spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -20,6 +21,8 @@ export function Header({
   onRightPress,
   rightContent,
 }: HeaderProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   return (
     <View style={styles.row}>
       {onBack ? (
@@ -54,7 +57,8 @@ export function Header({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   row: {
     minHeight: 48,
     flexDirection: 'row',
@@ -83,4 +87,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-});
+  });
+}

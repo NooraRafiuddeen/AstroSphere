@@ -14,8 +14,9 @@ import { JournalPhoto } from '../../components/JournalPhoto';
 import { PersistenceNotice } from '../../components/PersistenceNotice';
 import { Screen } from '../../components/Screen';
 import type { Article, JournalEntry } from '../../types';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../../theme';
 import { formatPublishedAt } from '../../utils/formatPublishedAt';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 
 type ArticleDetailsScreenProps = {
   article: Article;
@@ -36,6 +37,7 @@ export function ArticleDetailsScreen({
   onToggleFavourite,
   onOpenJournal,
 }: ArticleDetailsScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [publisherError, setPublisherError] = useState('');
   const imageUrl = article.imageUrl;
@@ -152,7 +154,8 @@ export function ArticleDetailsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { gap: spacing.md },
   imageWrap: { height: 250, overflow: 'hidden', borderRadius: radius.lg, position: 'relative' },
   image: { width: '100%', height: '100%' },
@@ -209,4 +212,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   editJournalText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 13 },
-});
+  });
+}

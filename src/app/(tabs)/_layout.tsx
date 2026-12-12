@@ -1,8 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { colors, fonts, spacing } from '../../theme';
+import { fonts, spacing } from '../../theme';
+import { useThemeColors } from '../../theme/useThemeStyles';
 
 export default function TabLayout() {
+  const colors = useThemeColors();
+
   return (
     <Tabs
       screenOptions={{

@@ -1,12 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type PersistenceNoticeProps = {
   message: string | null;
 };
 
 export function PersistenceNotice({ message }: PersistenceNoticeProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   if (!message) return null;
 
   return (
@@ -19,7 +21,8 @@ export function PersistenceNotice({ message }: PersistenceNoticeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     minHeight: 48,
     paddingHorizontal: spacing.md,
@@ -39,4 +42,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-});
+  });
+}

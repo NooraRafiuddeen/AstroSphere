@@ -4,7 +4,8 @@ import { ArticleCard } from '../../components/ArticleCard';
 import { EmptyState } from '../../components/StateViews';
 import { Screen } from '../../components/Screen';
 import { PersistenceNotice } from '../../components/PersistenceNotice';
-import { colors, fonts, spacing } from '../../theme';
+import { fonts, spacing, type ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 import type { Article, JournalEntry } from '../../types';
 
 type FavouritesScreenProps = {
@@ -24,6 +25,8 @@ export function FavouritesScreen({
   onToggleFavourite,
   onExplore,
 }: FavouritesScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.heading}>
@@ -65,7 +68,8 @@ export function FavouritesScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { paddingTop: spacing.xl },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headingIcon: {
@@ -79,4 +83,5 @@ const styles = StyleSheet.create({
   headingText: { gap: spacing.xxs },
   title: { color: colors.text, fontFamily: fonts.bold, fontSize: 23 },
   subtitle: { color: colors.secondaryText, fontFamily: fonts.regular, fontSize: 12 },
-});
+  });
+}
