@@ -8,8 +8,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { fonts, radius, shadows, spacing, type ThemeColors } from '../theme';
 import { formatPublishedAt } from '../utils/formatPublishedAt';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type ArticleCardProps = {
   article: Article;
@@ -28,6 +29,7 @@ export function ArticleCard({
   journalEntry = false,
   photoEntry = false,
 }: ArticleCardProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const imageUrl = article.imageUrl;
   const imageAvailable =
@@ -109,7 +111,8 @@ export function ArticleCard({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     overflow: 'hidden',
     backgroundColor: colors.card,
@@ -170,4 +173,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   badgeText: { color: colors.secondaryText, fontFamily: fonts.medium, fontSize: 11 },
-});
+  });
+}

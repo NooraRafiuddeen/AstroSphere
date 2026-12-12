@@ -17,8 +17,9 @@ import {
 } from '../../components/StateViews';
 import { Screen } from '../../components/Screen';
 import type { Article } from '../../types';
-import { colors, fonts, radius, shadows, spacing } from '../../theme';
+import { fonts, radius, shadows, spacing, type ThemeColors } from '../../theme';
 import { formatPublishedAt } from '../../utils/formatPublishedAt';
+import { useThemeStyles } from '../../theme/useThemeStyles';
 
 type DiscoverScreenProps = {
   userName: string;
@@ -55,6 +56,7 @@ export function DiscoverScreen({
   onToggleFavourite,
   onOpenProfile,
 }: DiscoverScreenProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [failedFeaturedImageUrl, setFailedFeaturedImageUrl] =
     useState<string | null>(null);
   const featuredArticle = articles[0];
@@ -280,7 +282,8 @@ export function DiscoverScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   content: { paddingTop: spacing.sm, gap: spacing.lg },
   topRow: {
     minHeight: 56,
@@ -435,4 +438,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   retryText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 12 },
-});
+  });
+}

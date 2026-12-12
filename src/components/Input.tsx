@@ -9,7 +9,8 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -22,6 +23,7 @@ type InputProps = TextInputProps & {
 export function Input({ label, error, leftIcon, secureTextEntry, ...props }: InputProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const isPassword = Boolean(secureTextEntry);
+  const { colors, styles } = useThemeStyles(createStyles);
 
   return (
     <View style={styles.wrapper}>
@@ -59,7 +61,8 @@ export function Input({ label, error, leftIcon, secureTextEntry, ...props }: Inp
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   wrapper: { gap: spacing.xs },
   label: {
     color: colors.secondaryText,
@@ -98,4 +101,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-});
+  });
+}

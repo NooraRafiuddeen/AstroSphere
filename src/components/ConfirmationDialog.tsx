@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 import { Button } from './Button';
 
 type ConfirmationDialogProps = {
@@ -19,6 +20,8 @@ export function ConfirmationDialog({
   onCancel,
   onConfirm,
 }: ConfirmationDialogProps) {
+  const { styles } = useThemeStyles(createStyles);
+
   return (
     <Modal
       animationType="fade"
@@ -49,7 +52,8 @@ export function ConfirmationDialog({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   scrim: {
     flex: 1,
     padding: spacing.xl,
@@ -76,4 +80,5 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   action: { flex: 1 },
-});
+  });
+}

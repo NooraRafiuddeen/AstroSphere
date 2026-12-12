@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
-import { colors, fonts, radius, spacing } from '../theme';
+import { fonts, radius, spacing, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
 
 type StateViewProps = {
   title: string;
@@ -13,6 +14,8 @@ type StateViewProps = {
 };
 
 export function LoadingState({ title = 'Finding something wonderful', message = 'Gathering the latest stories from the cosmos.' }: { title?: string; message?: string }) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   return (
     <View accessibilityRole="progressbar" style={styles.container}>
       <View style={styles.iconCircle}>
@@ -25,6 +28,8 @@ export function LoadingState({ title = 'Finding something wonderful', message = 
 }
 
 export function ErrorState({ title, message, icon = 'wifi-off', actionLabel = 'Try again', onAction }: StateViewProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <View style={[styles.iconCircle, styles.errorCircle]}>
@@ -38,6 +43,8 @@ export function ErrorState({ title, message, icon = 'wifi-off', actionLabel = 'T
 }
 
 export function EmptyState({ title, message, icon = 'moon', actionLabel, onAction }: StateViewProps) {
+  const { colors, styles } = useThemeStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <View style={styles.iconCircle}>
@@ -52,7 +59,8 @@ export function EmptyState({ title, message, icon = 'moon', actionLabel, onActio
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     minHeight: 260,
     padding: spacing.xl,
@@ -87,4 +95,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: 'center',
   },
-});
+  });
+}

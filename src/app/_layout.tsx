@@ -9,15 +9,36 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { hydrateFavourites, hydrateJournalEntries } from '../store/contentSlice';
+import {
+  hydrateAppearance,
+  hydrateFavourites,
+  hydrateJournalEntries,
+} from '../store/contentSlice';
 import { restoreAuth } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { store } from '../store';
 import { colors, fonts } from '../theme';
+import { useThemeStyles } from '../theme/useThemeStyles';
+
+function AppearanceBootstrap() {
+  const dispatch = useAppDispatch();
+  const appearanceLoadStatus = useAppSelector(
+    (state) => state.content.appearanceLoadStatus,
+  );
+
+  useEffect(() => {
+    if (appearanceLoadStatus === 'idle') {
+      void dispatch(hydrateAppearance());
+    }
+  }, [appearanceLoadStatus, dispatch]);
+
+  return null;
+}
 
 function AppNavigator() {
   const auth = useAppSelector((state) => state.auth);
   const content = useAppSelector((state) => state.content);
+  const { colors, styles } = useThemeStyles(createNavigatorStyles);
   const favouritesReady =
     auth.status === 'authenticated' &&
     content.favouriteUserId === auth.user.id &&
@@ -30,6 +51,8 @@ function AppNavigator() {
     content.journalLoadStatus === 'error');
 
   if (
+    content.appearanceLoadStatus === 'idle' ||
+    content.appearanceLoadStatus === 'loading' ||
     auth.status === 'restoring' ||
     (auth.status === 'authenticated' &&
     (!favouritesReady || !journalReady))
@@ -124,6 +147,25 @@ function JournalBootstrap() {
   return null;
 }
 
+function AppShell() {
+  const isLightMode = useAppSelector(
+    (state) => state.content.isLightMode,
+  );
+  const { colors, styles } = useThemeStyles(createShellStyles);
+
+  return (
+    <SafeAreaView
+      edges={['top', 'right', 'bottom', 'left']}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <StatusBar style={isLightMode ? 'dark' : 'light'} />
+      <View style={styles.appFrame}>
+        <AppNavigator />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -133,6 +175,7 @@ export default function RootLayout() {
   });
 
   if (fontError) {
+    const styles = createRootStyles();
     return (
       <View style={styles.fontError}>
         <Text style={styles.fontErrorTitle}>
@@ -144,6 +187,7 @@ export default function RootLayout() {
   }
 
   if (!fontsLoaded) {
+    const styles = createRootStyles();
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.accent} size="large" />
@@ -155,51 +199,62 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <Provider store={store}>
         <AuthBootstrap />
+        <AppearanceBootstrap />
         <FavouritesBootstrap />
         <JournalBootstrap />
-        <SafeAreaView
-          edges={['top', 'right', 'bottom', 'left']}
-          style={{ flex: 1, backgroundColor: colors.background }}
-        >
-          <StatusBar style="light" />
-          <View style={styles.appFrame}>
-            <AppNavigator />
-          </View>
-        </SafeAreaView>
+        <AppShell />
       </Provider>
     </SafeAreaProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  appFrame: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    backgroundColor: colors.background,
-  },
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  fontError: {
-    flex: 1,
-    padding: 28,
-    justifyContent: 'center',
-    gap: 12,
-    backgroundColor: colors.background,
-  },
-  fontErrorTitle: {
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 17,
-  },
-  fontErrorText: {
-    color: colors.danger,
-    fontFamily: fonts.regular,
-    fontSize: 13,
-  },
-});
+function createRootStyles() {
+  return StyleSheet.create({
+    loading: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.background,
+    },
+    fontError: {
+      flex: 1,
+      padding: 28,
+      justifyContent: 'center',
+      gap: 12,
+      backgroundColor: colors.background,
+    },
+    fontErrorTitle: {
+      color: colors.text,
+      fontFamily: fonts.semibold,
+      fontSize: 17,
+    },
+    fontErrorText: {
+      color: colors.danger,
+      fontFamily: fonts.regular,
+      fontSize: 13,
+    },
+  });
+}
+
+function createNavigatorStyles(colors: import('../theme').ThemeColors) {
+  return StyleSheet.create({
+    loading: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.background,
+    },
+  });
+}
+
+function createShellStyles(colors: import('../theme').ThemeColors) {
+  return StyleSheet.create({
+    appFrame: {
+      flex: 1,
+      width: '100%',
+      maxWidth: 480,
+      alignSelf: 'center',
+      backgroundColor: colors.background,
+    },
+  });
+}
