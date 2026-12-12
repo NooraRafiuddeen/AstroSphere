@@ -20,8 +20,11 @@ export default function ArticleRoute() {
   const dispatch = useAppDispatch();
   const auth = useAppSelector((state) => state.auth);
   const favouriteIds = useAppSelector((state) => state.content.favouriteIds);
-  const persistenceError = useAppSelector(
+  const favouriteStorageError = useAppSelector(
     (state) => state.content.favouriteStorageError,
+  );
+  const journalStorageError = useAppSelector(
+    (state) => state.content.journalStorageError,
   );
   const journalEntries = useAppSelector((state) => state.content.journalEntries);
   const isOffline = useNetworkStatus();
@@ -105,7 +108,7 @@ export default function ArticleRoute() {
     <ArticleDetailsScreen
       article={article}
       isFavourite={favouriteIds.includes(article.id)}
-      persistenceError={persistenceError}
+      persistenceError={favouriteStorageError ?? journalStorageError}
       journalEntry={journalEntries[article.id]}
       onBack={() => router.back()}
       onOpenJournal={() => router.push(journalRoute(article.id))}

@@ -25,7 +25,15 @@
     "plugins": [
       "expo-font",
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow AstroSphere to take photos for your personal journal.",
+          "microphonePermission": false,
+          "photosPermission": "Allow AstroSphere to access photos you choose for your personal journal."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

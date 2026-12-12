@@ -10,8 +10,11 @@ export default function FavouritesRoute() {
   const savedArticles = useAppSelector(
     (state) => state.content.favouriteArticles,
   );
-  const persistenceError = useAppSelector(
+  const favouriteStorageError = useAppSelector(
     (state) => state.content.favouriteStorageError,
+  );
+  const journalStorageError = useAppSelector(
+    (state) => state.content.journalStorageError,
   );
   const journalEntries = useAppSelector((state) => state.content.journalEntries);
   const favouriteArticles = favouriteIds.flatMap((articleId) => {
@@ -23,7 +26,7 @@ export default function FavouritesRoute() {
     <FavouritesScreen
       favouriteArticles={favouriteArticles}
       journalEntries={journalEntries}
-      persistenceError={persistenceError}
+      persistenceError={favouriteStorageError ?? journalStorageError}
       onExplore={() => router.navigate(routes.home)}
       onOpenArticle={(articleId) => router.push(articleRoute(articleId))}
       onToggleFavourite={(article) => {
